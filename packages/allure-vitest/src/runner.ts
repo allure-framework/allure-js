@@ -1,9 +1,12 @@
-import type { SerializedConfig, RunnerTestCase as Test } from "vitest";
+import type {
+  SerializedConfig,
+  RunnerTestCase as Test,
+  TestTryOptions,
+  VitestTestRunner as VitestRunner,
+} from "vitest";
 import * as vitest from "vitest";
 
 import { getAsyncContext } from "./concurrentState.js";
-
-type VitestRunner = InstanceType<typeof vitest.TestRunner>;
 
 type VitestRunnerCtor = new (config: SerializedConfig) => VitestRunner;
 
@@ -50,9 +53,9 @@ export default class ConcurrencyAwareAllureVitestRunner
       this.#releaseNonRunnableTask(test);
     };
 
-    this.onAfterTryTask = (test: Test) => {
+    this.onAfterTryTask = (test: Test, options: TestTryOptions) => {
       try {
-        return super.onAfterTryTask?.(test);
+        return super.onAfterTryTask?.(test, options);
       } finally {
         this.#releaseDynamicallySkippedTask(test);
       }
