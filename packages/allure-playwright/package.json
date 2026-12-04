@@ -75,7 +75,7 @@
     "allure-commandline": "^2.29.0",
     "allure-vitest": "workspace:*",
     "babel-plugin-transform-import-meta": "^2.3.3",
-    "glob": "^11.1.0",
+    "glob": "^14.0.6",
     "npm-run-all2": "^9.0.2",
     "rimraf": "^6.0.0",
     "typescript": "^6.0.3",
