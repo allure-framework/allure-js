@@ -63,6 +63,32 @@ it("should filter tests by selector", async () => {
   );
 });
 
+it("selects a spec declared through a custom it wrapper by its file-based selector", async () => {
+  const selector = "dummy:spec/sample.spec.js#suite > selected";
+  const { tests, exitCode } = await runJasmineInlineTest(
+    {
+      "spec/support/jasmine.json": JSON.stringify({
+        spec_dir: "spec",
+        spec_files: ["*.spec.js"],
+        helpers: ["helpers/*.js"],
+        env: { extraItStackFrames: 1 },
+      }),
+      "spec/helpers/custom.js": "global.testCase = (name, body) => it(name, body);",
+      "spec/sample.spec.js": `
+        describe("suite", () => {
+          testCase("selected", () => {});
+          testCase("other", () => { throw new Error("unselected spec ran"); });
+        });
+      `,
+      "testplan.json": JSON.stringify({ version: "1.0", tests: [{ selector }] }),
+    },
+    { ALLURE_TESTPLAN_PATH: "testplan.json" },
+  );
+
+  expect(exitCode).toBe(0);
+  expect(tests).toEqual([expect.objectContaining({ fullName: selector, status: Status.PASSED })]);
+});
+
 it("should filter tests by id", async () => {
   const { tests } = await runJasmineInlineTest(
     {

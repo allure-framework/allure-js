@@ -9,18 +9,15 @@ import type { JasmineSpecFn, JasmineSuiteFn, TestPlanIndex } from "./model.js";
 import { getAllureNamesAndLabels } from "./utils.js";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
+const directoryUrl = new URL(".", import.meta.url).href;
 
-const getCallerFileStackTraceFormatFn = (_: Error, stackTraces: NodeJS.CallSite[]): string | undefined => {
-  return stackTraces[0]?.getFileName() ?? undefined;
-};
-
-const getCallerFile = <TFn extends (...args: any) => any>(fn: TFn) => {
+const getCallerFile = <TFn extends (...args: any) => any>(fn: TFn, extraStackFrames = 0) => {
   const originalPrepareStackTrace = Error.prepareStackTrace;
-  Error.prepareStackTrace = getCallerFileStackTraceFormatFn;
+  Error.prepareStackTrace = (_, stackTraces) => stackTraces[extraStackFrames]?.getFileName() ?? undefined;
   try {
-    const obj = {};
+    const obj: { stack?: string } = {};
     Error.captureStackTrace(obj, fn);
-    return (obj as any).stack as ReturnType<typeof getCallerFileStackTraceFormatFn>;
+    return obj.stack;
   } finally {
     Error.prepareStackTrace = originalPrepareStackTrace;
   }
@@ -33,7 +30,10 @@ const defaultPrepareStackTrace = (error: Error, stackTraces: NodeJS.CallSite[]):
     ? originalErrorToString(error)
     : [originalErrorToString(error), ...stackTraces].join("\n    at ");
 
-const isAllureJasmineFrame = (frame: NodeJS.CallSite) => frame.getFileName()?.startsWith(dirname + path.sep) ?? false;
+const isAllureJasmineFrame = (frame: NodeJS.CallSite) => {
+  const filename = frame.getFileName();
+  return filename?.startsWith(dirname + path.sep) || filename?.startsWith(directoryUrl) || false;
+};
 
 const createStackFilter =
   (prepareStackTrace: (error: Error, stackTraces: NodeJS.CallSite[]) => any) =>
@@ -70,33 +70,29 @@ const getIndexedTestPlan = (): TestPlanIndex | undefined => {
   }
 };
 
-const isInTestPlan = (
-  testplan: TestPlanIndex | undefined,
-  fullNames: (string | undefined)[],
-  labels: readonly Label[],
-) => {
-  if (!testplan) {
-    return true;
-  }
+const isInTestPlan = (testplan: TestPlanIndex, fullNames: string[], labels: readonly Label[]) => {
   const allureId = labels.find((l) => l.name === LabelName.ALLURE_ID)?.value;
   const selected =
     !testplan.hasSelection ||
-    fullNames.some((name) => name && testplan.fullNames.has(name)) ||
+    fullNames.some((name) => testplan.fullNames.has(name)) ||
     (allureId && testplan.ids.has(allureId));
   const excluded =
-    fullNames.some((name) => name && testplan.excludedFullNames.has(name)) ||
-    (allureId && testplan.excludedIds.has(allureId));
+    fullNames.some((name) => testplan.excludedFullNames.has(name)) || (allureId && testplan.excludedIds.has(allureId));
   return selected && !excluded;
 };
 
 export const enableAllureJasmineTestPlan = () => {
+  const testplan = getIndexedTestPlan();
+  if (!testplan) {
+    return;
+  }
+
   const jasmineDescribe: JasmineSuiteFn = global.describe;
   const jasmineIt: JasmineSpecFn = global.it;
   const jasmineXit: JasmineSpecFn = global.xit;
 
   const suites: string[] = [];
   let currentFile: string | undefined;
-  const testplan = getIndexedTestPlan();
 
   global.describe = (description: string, specDefinitions: () => void) => {
     const callerFile = getCallerFile(global.describe);
@@ -118,7 +114,8 @@ export const enableAllureJasmineTestPlan = () => {
   };
 
   global.it = (expectation: string, assertion?: jasmine.ImplementationCallback, timeout?: number) => {
-    const filename = currentFile ?? getCallerFile(global.it);
+    const config = global.jasmine.getEnv().configuration?.() as jasmine.Configuration & { extraItStackFrames?: number };
+    const filename = getCallerFile(global.it, config?.extraItStackFrames) ?? currentFile;
     const { fullName, labels } = getAllureNamesAndLabels(filename, suites, expectation);
     // Older runners may omit filenames in reporter events even when the callsite
     // is available here. Accept the suite-based selector emitted by those runs too.
