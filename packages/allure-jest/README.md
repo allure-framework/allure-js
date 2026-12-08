@@ -46,7 +46,7 @@ npm install -D allure-jest
 
 Install Allure Report separately when you want to render the generated `allure-results`:
 
-- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/install/) to use the `allure` CLI
+- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/v2/install/) to use the `allure` CLI
 - or install Allure Report 3 with `npm install -D allure` to use `npx allure`
 
 ## Supported versions and platforms
@@ -55,7 +55,7 @@ Install Allure Report separately when you want to render the generated `allure-r
 - `jest-circus >= 24.8.0`
 - matching Jest CLI and environment packages `>= 24.8.0`
 - Linux, macOS, and Windows wherever Jest supports Node.js
-- this repository is validated in CI on Node.js 20 and 22
+- this repository is validated in CI on Node.js 24 and 26
 
 ## Usage
 
@@ -164,8 +164,8 @@ The sync facade is strict-sync only: `allure.step()` must finish synchronously a
 To use Allure-Jest with custom environments, you can use the `createJestEnvironment` helper function:
 
 ```js
-import CustomTestEnvironment from "jest-environment-custom";
 import { createJestEnvironment } from "allure-jest/factory";
+import CustomTestEnvironment from "jest-environment-custom";
 
 export default createJestEnvironment(CustomTestEnvironment);
 ```

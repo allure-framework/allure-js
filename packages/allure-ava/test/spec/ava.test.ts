@@ -347,12 +347,38 @@ describe("allure-ava", () => {
     );
   });
 
+  it("applies a test plan with excluded tests only", async () => {
+    const { tests, exitCode } = await runAvaInlineTest({
+      "ava.config.mjs": ({ allureAvaIndexPath, allureAvaSetupPath, allureResultsPath }) => `
+        import { fileURLToPath } from "node:url";
+        import { installAllureAva } from "${allureAvaIndexPath}";
+
+        process.env.ALLURE_TESTPLAN_PATH = fileURLToPath(new URL("./testplan.json", import.meta.url));
+        await installAllureAva({
+          reporterConfig: { resultsDir: ${JSON.stringify(allureResultsPath)} },
+          setupModule: ${JSON.stringify(allureAvaSetupPath)},
+        });
+        export default {};
+      `,
+      "testplan.json": JSON.stringify({ version: "1.0", excludedTests: [{ id: 77 }] }),
+      "sample.test.js": ({ avaModulePath }) => `
+        import test from "${avaModulePath}";
+        test("excluded test @allure.id=77", () => { throw new Error("excluded body executed"); });
+        test("survivor @allure.id=78", (t) => { t.pass(); });
+      `,
+    });
+
+    expect(exitCode).toBe(0);
+    expect(tests).toEqual([expect.objectContaining({ name: "survivor", status: Status.PASSED })]);
+  });
+
   it("filters tests through ALLURE_TESTPLAN_PATH before execution", async () => {
     const { tests, exitCode } = await runAvaInlineTest({
       "ava.config.mjs": ({ allureAvaIndexPath, allureAvaSetupPath, allureResultsPath }) => `
+        import { fileURLToPath } from "node:url";
         import { installAllureAva } from "${allureAvaIndexPath}";
 
-        process.env.ALLURE_TESTPLAN_PATH = new URL("./testplan.json", import.meta.url).pathname;
+        process.env.ALLURE_TESTPLAN_PATH = fileURLToPath(new URL("./testplan.json", import.meta.url));
 
         await installAllureAva({
           reporterConfig: {
@@ -419,9 +445,10 @@ describe("allure-ava", () => {
   it("runs all tests when ALLURE_TESTPLAN_PATH is missing", async () => {
     const { tests, exitCode } = await runAvaInlineTest({
       "ava.config.mjs": ({ allureAvaIndexPath, allureAvaSetupPath, allureResultsPath }) => `
+        import { fileURLToPath } from "node:url";
         import { installAllureAva } from "${allureAvaIndexPath}";
 
-        process.env.ALLURE_TESTPLAN_PATH = new URL("./missing-testplan.json", import.meta.url).pathname;
+        process.env.ALLURE_TESTPLAN_PATH = fileURLToPath(new URL("./missing-testplan.json", import.meta.url));
 
         await installAllureAva({
           reporterConfig: {

@@ -32,22 +32,22 @@ npm install -D allure-cypress
 
 Install Allure Report separately when you want to render the generated `allure-results`:
 
-- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/install/) to use the `allure` CLI
+- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/v2/install/) to use the `allure` CLI
 - or install Allure Report 3 with `npm install -D allure` to use `npx allure`
 
 ## Supported versions and platforms
 
 - `cypress >= 12.17.4`
 - Linux, macOS, and Windows wherever Cypress supports Node.js
-- this repository is validated in CI on Node.js 20 and 22
+- this repository is validated in CI on Node.js 24 and 26
 
 ## Usage
 
 Call `allureCypress` to initialize the plugin from the `setupNodeEvents` function in `cypress.config.js`:
 
 ```javascript
-import { defineConfig } from "cypress";
 import { allureCypress } from "allure-cypress/reporter";
+import { defineConfig } from "cypress";
 
 export default defineConfig({
   e2e: {
@@ -235,6 +235,7 @@ Cypress can't compose multiple Node events, which are set in `setupNodeEvents`.
 
 Allure Cypress requires access to the following events:
 
+- `after:screenshot`
 - `after:spec`
 - `after:run`
 
@@ -243,13 +244,18 @@ Otherwise, it may not work as expected.
 If you need to define your own handlers of those events, make sure to call the corresponding functions of the `allureCypress`s' return value:
 
 ```javascript
-import { defineConfig } from "cypress";
 import { allureCypress } from "allure-cypress/reporter";
+import { defineConfig } from "cypress";
 
 export default defineConfig({
   e2e: {
     setupNodeEvents: (on, config) => {
       const allurePlugin = allureCypress(on, config);
+
+      on("after:screenshot", (details) => {
+        // Apply any screenshot changes first, then pass the final path to Allure.
+        allurePlugin.onAfterScreenshot(details);
+      });
 
       on("after:spec", (spec, results) => {
         allurePlugin.onAfterSpec(spec, results);

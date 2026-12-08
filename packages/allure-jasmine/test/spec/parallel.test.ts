@@ -166,10 +166,9 @@ it("filters parallel CJS and ESM specs by their file-based test plan selectors",
 
   expect(exitCode).toBe(0);
   expect(tests).toHaveLength(2);
-  expect(tests.map(({ fullName }) => fullName).sort()).toEqual([
-    "dummy:spec/cjs.spec.js#cjs > selected",
-    "dummy:spec/esm.spec.mjs#esm > selected",
-  ]);
+  expect(new Set(tests.map(({ fullName }) => fullName))).toEqual(
+    new Set(["dummy:spec/cjs.spec.js#cjs > selected", "dummy:spec/esm.spec.mjs#esm > selected"]),
+  );
   for (const test of tests) {
     expect(test.status).toBe("passed");
     const format = test.fullName!.includes("/cjs.") ? "cjs.spec.js" : "esm.spec.mjs";

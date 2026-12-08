@@ -12,6 +12,10 @@ import type { ReporterConfig } from "allure-js-commons/sdk/reporter";
 
 export interface AllurePlaywrightReporterConfig extends ReporterConfig {
   detail?: boolean;
+  /** Whether to report unmapped Playwright annotations as steps. Defaults to true. */
+  reportAnnotations?: boolean;
+  /** Whether to report Playwright expect steps. Defaults to the value of detail. */
+  reportMatchers?: boolean;
   suiteTitle?: boolean;
   useLegacyFullName?: boolean;
 }
@@ -34,6 +38,12 @@ export type ReporterPreprocessParams = Parameters<NonNullable<Reporter["preproce
 
 export interface ReporterV2 {
   onConfigure(config: FullConfig): void;
+
+  // Internal merge callbacks present in Playwright 1.62.0. Runners that omit
+  // them use the ordinary thread labels without a per-blob prefix.
+  onReportConfigure?(): void;
+
+  onReportEnd?(): void;
 
   preprocess(params: ReporterPreprocessParams): Promise<void> | void;
 

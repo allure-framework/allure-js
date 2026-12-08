@@ -36,7 +36,7 @@ Run your tests so the integration can produce `./allure-results`.
 
 To view the report, choose one of the supported report generators:
 
-- Allure Report 2 CLI: install it by following the [official installation guide](https://allurereport.org/docs/install/), then run `allure generate` and `allure open`
+- Allure Report 2 CLI: install it by following the [official installation guide](https://allurereport.org/docs/v2/install/), then run `allure generate` and `allure open`
 - Allure Report 3: install the official npm package with `npm install -D allure`, then run `npx allure generate` and `npx allure open`
 
 ## Supported versions and platforms
@@ -45,7 +45,7 @@ The packages in this repository are Node.js integrations and are intended to run
 
 This repository is currently validated in CI on:
 
-- Node.js 20 and 22
+- Node.js 24 and 26
 - Ubuntu and Windows runners
 
 Minimum supported framework versions by package:

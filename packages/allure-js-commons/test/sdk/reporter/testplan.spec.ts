@@ -56,6 +56,56 @@ describe("parseTestPlan", () => {
     expect(res).toEqual(exampleTestPlan);
   });
 
+  it.each([{ id: 2 }, { selector: "sample#test" }])(
+    "should accept plans with excluded tests only with %j when enabled",
+    (entry) => {
+      process.env = {
+        ...originalEnv,
+        ALLURE_TESTPLAN_PATH: writeToTempFile({ version: "1.0", excludedTests: [entry] }),
+      };
+
+      const defaultPlan = parseTestPlan();
+      const excludedPlan = parseTestPlan({ enableExcludedTests: true });
+
+      expect(defaultPlan).toBeUndefined();
+      expect(excludedPlan).toEqual({ version: "1.0", tests: [], excludedTests: [entry] });
+    },
+  );
+
+  it("should accept empty selection with excluded entries when enabled", () => {
+    const plan = { version: "1.0", tests: [], excludedTests: [{ id: 2 }] };
+    process.env = { ...originalEnv, ALLURE_TESTPLAN_PATH: writeToTempFile(plan) };
+
+    const result = parseTestPlan({ enableExcludedTests: true });
+
+    expect(result).toEqual(plan);
+  });
+
+  it.each([undefined, [], "invalid"])(
+    "should ignore ineffective excluded collections %j when enabled",
+    (excludedTests) => {
+      process.env = {
+        ...originalEnv,
+        ALLURE_TESTPLAN_PATH: writeToTempFile({ version: "1.0", excludedTests }),
+      };
+
+      const result = parseTestPlan({ enableExcludedTests: true });
+
+      expect(result).toBeUndefined();
+    },
+  );
+
+  it("should reject malformed selection even with valid excluded entries", () => {
+    process.env = {
+      ...originalEnv,
+      ALLURE_TESTPLAN_PATH: writeToTempFile({ version: "1.0", tests: "invalid", excludedTests: [{ id: 2 }] }),
+    };
+
+    const result = parseTestPlan({ enableExcludedTests: true });
+
+    expect(result).toBeUndefined();
+  });
+
   it("should return undefiend if ALLURE_TESTPLAN_PATH not set", () => {
     process.env = {
       ...originalEnv,
@@ -159,6 +209,91 @@ describe("parseTestPlan", () => {
 });
 
 describe("includedInTestPlan", () => {
+  it.each([
+    { entry: { id: 123 }, subject: { id: "123" } },
+    { entry: { id: "123" }, subject: { id: "123" } },
+    { entry: { id: 123 }, subject: { allureId: "123", id: "442", tags: ["@allure.id=442"] } },
+    { entry: { id: 123 }, subject: { id: "123", tags: ["@allure.id=442"] } },
+    { entry: { id: 123 }, subject: { tags: ["unrelated", "@allure.id=123"] } },
+    { entry: { selector: "selected" }, subject: {} },
+    { entry: { selector: "native://test" }, subject: { nativeSelector: "native://test" } },
+    { entry: { id: 442, selector: "selected" }, subject: { id: "123" } },
+  ])("should exclude a selected test matching excluded identity %j", ({ entry, subject }) => {
+    const plan: TestPlanV1 = {
+      version: "1.0",
+      tests: [{ selector: "selected" }],
+      excludedTests: [entry],
+    };
+
+    const result = includedInTestPlan(plan, { fullName: "selected", ...subject }, { enableExcludedTests: true });
+
+    expect(result).toBe(false);
+  });
+
+  it.each([
+    { subject: { allureId: "442", id: "123", tags: ["@allure.id=123"] }, expected: true },
+    { subject: { id: "442", tags: ["@allure.id=123"] }, expected: true },
+    { subject: { tags: ["unrelated"] }, expected: true },
+    { subject: {}, expected: true },
+    { subject: { id: "123" }, expected: false },
+  ])("should filter plans with excluded tests only for %j", ({ subject, expected }) => {
+    const plan: TestPlanV1 = { version: "1.0", tests: [], excludedTests: [{ id: 123 }] };
+
+    const result = includedInTestPlan(plan, subject, { enableExcludedTests: true });
+
+    expect(result).toBe(expected);
+  });
+
+  it.each([
+    { fullName: "selected", expected: true },
+    { fullName: "excluded", expected: false },
+    { fullName: "unselected", expected: false },
+  ])("should combine selection and exclusion for $fullName", ({ fullName, expected }) => {
+    const plan: TestPlanV1 = {
+      version: "1.0",
+      tests: [{ selector: "selected" }, { selector: "excluded" }],
+      excludedTests: [{ selector: "excluded" }],
+    };
+
+    const result = includedInTestPlan(plan, { fullName }, { enableExcludedTests: true });
+
+    expect(result).toBe(expected);
+  });
+
+  it("should ignore excluded entries unless enabled", () => {
+    const plan: TestPlanV1 = { version: "1.0", tests: [{ id: 123 }], excludedTests: [{ id: 123 }] };
+
+    const result = includedInTestPlan(plan, { id: "123" });
+
+    expect(result).toBe(true);
+  });
+
+  it.each([undefined, []])("should include tests when both collections are empty (%j)", (excludedTests) => {
+    const plan: TestPlanV1 = { version: "1.0", tests: [], excludedTests };
+
+    const defaultResult = includedInTestPlan(plan, {});
+    const enabledResult = includedInTestPlan(plan, {}, { enableExcludedTests: true });
+
+    expect(defaultResult).toBe(true);
+    expect(enabledResult).toBe(true);
+  });
+
+  it("should exclude matching tests when plans contain excluded tests only", () => {
+    const plan: TestPlanV1 = { version: "1.0", tests: [], excludedTests: [{ id: 123 }] };
+
+    const result = includedInTestPlan(plan, { id: "123" }, { enableExcludedTests: true });
+
+    expect(result).toBe(false);
+  });
+
+  it("should not match absent subject fields against absent excluded fields", () => {
+    const plan: TestPlanV1 = { version: "1.0", tests: [], excludedTests: [{}] };
+
+    const result = includedInTestPlan(plan, {}, { enableExcludedTests: true });
+
+    expect(result).toBe(true);
+  });
+
   it("should match @allure.id tag", () => {
     const exampleTestPlan: TestPlanV1 = {
       version: "1.0",

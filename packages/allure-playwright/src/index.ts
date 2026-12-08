@@ -20,7 +20,6 @@ import {
 import type { RuntimeMessage, RuntimeStepMetadataMessage } from "allure-js-commons/sdk";
 import {
   extractMetadataFromString,
-  getMessageAndTraceFromError,
   getMetadataLabel,
   getStatusFromError,
   hasLabel,
@@ -63,6 +62,7 @@ import {
   diffEndRegexp,
   finalizeStepResult,
   getSkipModifierError,
+  getStatusDetails,
   isAfterHookStep,
   isBeforeHookStep,
   isDescendantOfStepWithTitle,
@@ -91,7 +91,9 @@ export class AllureReporter implements ReporterV2 {
   private readonly pwStepUuid = new WeakMap<TestStep, string>();
   private readonly testFullNames = new WeakMap<TestCase, string>();
   private readonly emittedHookGlobalErrorKeys = new Set<string>();
-  private readonly testPlan = parseTestPlan();
+  private readonly testPlan = parseTestPlan({ enableExcludedTests: true });
+  private replayedBlobCount = 0;
+  private activeBlobIndex?: number;
 
   constructor(config: AllurePlaywrightReporterConfig) {
     this.options = { suiteTitle: true, detail: true, ...config };
@@ -136,8 +138,17 @@ export class AllureReporter implements ReporterV2 {
 
   onConfigure(config: FullConfig): void {
     this.config = config;
-    this.outputDir = config.projects[0].outputDir;
-    this.snapshotDir = config.projects[0].snapshotDir;
+    this.replayedBlobCount = 0;
+    this.activeBlobIndex = undefined;
+  }
+
+  // Playwright's v2 merge dispatcher brackets each blob with these callbacks.
+  onReportConfigure(): void {
+    this.activeBlobIndex = ++this.replayedBlobCount;
+  }
+
+  onReportEnd(): void {
+    this.activeBlobIndex = undefined;
   }
 
   onError(): void {}
@@ -150,6 +161,8 @@ export class AllureReporter implements ReporterV2 {
 
   onBegin(suite: Suite): void {
     this.suite = suite;
+    this.outputDir = this.config.projects[0]?.outputDir;
+    this.snapshotDir = this.config.projects[0]?.snapshotDir;
     this.emittedHookGlobalErrorKeys.clear();
     this.allureRuntime = new ReporterRuntime({
       ...this.options,
@@ -157,13 +170,14 @@ export class AllureReporter implements ReporterV2 {
     });
   }
 
-  onTestBegin(test: TestCase) {
+  onTestBegin(test: TestCase, testResult: PlaywrightTestResult) {
     const metadata = this.getStaticTestMetadata(test);
     const titlePath = metadata.projectName
       ? [metadata.projectName, ...metadata.relativeFileParts, ...metadata.suiteTitles]
       : metadata.relativeFileParts.concat(...metadata.suiteTitles);
     const result: Partial<TestResult> = {
       name: metadata.titleMetadata.cleanTitle,
+      start: testResult.startTime.getTime(),
       labels: [...metadata.titleMetadata.labels, ...getEnvironmentLabels()],
       links: [...metadata.titleMetadata.links],
       parameters: [],
@@ -226,6 +240,10 @@ export class AllureReporter implements ReporterV2 {
           continue;
         }
 
+        if (this.options.reportAnnotations === false) {
+          continue;
+        }
+
         result.steps!.push({
           name: `${annotation.type}: ${annotation.description!}`,
           status: Status.PASSED,
@@ -253,7 +271,9 @@ export class AllureReporter implements ReporterV2 {
   }
 
   #shouldIgnoreStep(step: TestStep) {
-    if (!this.options.detail && !["test.step", "attach", "test.attach"].includes(step.category)) {
+    const detail =
+      step.category === "expect" ? (this.options.reportMatchers ?? this.options.detail) : this.options.detail;
+    if (!detail && !["test.step", "attach", "test.attach"].includes(step.category)) {
       return true;
     }
 
@@ -268,6 +288,15 @@ export class AllureReporter implements ReporterV2 {
     }
 
     return false;
+  }
+
+  #getReportedParentUuid(step: TestStep): string | undefined {
+    for (let parent = step.parent; parent; parent = parent.parent) {
+      const uuid = this.pwStepUuid.get(parent);
+      if (uuid !== undefined) {
+        return uuid;
+      }
+    }
   }
 
   #getOrCreateHookStack(testId: string, isBeforeHook: boolean, startTime: Date): ShallowStepsStack {
@@ -571,10 +600,9 @@ export class AllureReporter implements ReporterV2 {
     };
 
     if (["test.attach", "attach"].includes(step.category) && !isHookStep) {
-      const parent = step.parent ? (this.pwStepUuid.get(step.parent) ?? null) : null;
       this.attachmentTargetByStep.set(step, {
         name: normalizeAttachStepTitle(step.title),
-        stepUuid: parent ?? undefined,
+        stepUuid: this.#getReportedParentUuid(step),
       });
       return;
     }
@@ -624,7 +652,7 @@ export class AllureReporter implements ReporterV2 {
       return;
     }
 
-    const parentUuid = step.parent ? (this.pwStepUuid.get(step.parent) ?? null) : null;
+    const parentUuid = this.#getReportedParentUuid(step) ?? null;
     const createdUuid = this.allureRuntime!.startStep(testUuid, parentUuid, baseStep);
 
     if (createdUuid) {
@@ -724,8 +752,8 @@ export class AllureReporter implements ReporterV2 {
 
     // We need to check parallelIndex first because pw introduced this field only in v1.30.0
     const threadId = result.parallelIndex !== undefined ? result.parallelIndex : result.workerIndex;
-    const thread = `pid-${process.pid}-worker-${threadId}`;
-    const error = result.error;
+    const blob = this.activeBlobIndex === undefined ? "" : `-blob-${this.activeBlobIndex}`;
+    const thread = `pid-${process.pid}${blob}-worker-${threadId}`;
     // only apply default suites if not set by user
     const [, projectSuiteTitle, fileSuiteTitle, ...suiteTitles] = test.parent.titlePath();
     const beforeHooksStack = this.beforeHooksStepsStack.get(test.id);
@@ -747,8 +775,21 @@ export class AllureReporter implements ReporterV2 {
         testResult.labels.push({ name: LabelName.SUB_SUITE, value: suiteTitles.join(" > ") });
       }
 
-      if (error) {
-        testResult.statusDetails = { ...getMessageAndTraceFromError(error) };
+      if (result.errors.length > 0) {
+        const details = result.errors.map((error) => getStatusDetails(error));
+        testResult.statusDetails = {
+          ...details[0],
+          message:
+            details
+              .map(({ message }) => message)
+              .filter(Boolean)
+              .join("\n\n") || undefined,
+          trace:
+            details
+              .map(({ trace }) => trace)
+              .filter(Boolean)
+              .join("\n\n") || undefined,
+        };
       } else {
         const skipReason = test.annotations?.find(
           (annotation) => annotation.type === "skip" || annotation.type === "fixme",
@@ -903,7 +944,7 @@ export class AllureReporter implements ReporterV2 {
 
       testResult.labels = newLabels;
     });
-    this.allureRuntime!.stopTest(testUuid, { duration: result.duration });
+    this.allureRuntime!.stopTest(testUuid, { stop: result.startTime.getTime() + result.duration });
     this.allureRuntime!.writeTest(testUuid);
     this.attachmentTargets.delete(test.id);
     this.pendingAttachmentTasks.delete(test.id);
@@ -914,7 +955,7 @@ export class AllureReporter implements ReporterV2 {
       return;
     }
 
-    const details = getMessageAndTraceFromError(step.error);
+    const details = getStatusDetails(step.error);
     const key = [step.title, step.startTime.getTime(), details.message ?? "", details.trace ?? ""].join("\u0000");
 
     if (this.emittedHookGlobalErrorKeys.has(key)) {
@@ -940,8 +981,7 @@ export class AllureReporter implements ReporterV2 {
     });
 
     for (const testCase of unprocessedCases) {
-      this.onTestBegin(testCase);
-      await this.onTestEnd(testCase, {
+      const result: PlaywrightTestResult = {
         status: Status.SKIPPED,
         attachments: [],
         duration: 0,
@@ -954,7 +994,9 @@ export class AllureReporter implements ReporterV2 {
         stdout: [],
         startTime: this.globalStartTime,
         annotations: [],
-      });
+      };
+      this.onTestBegin(testCase, result);
+      await this.onTestEnd(testCase, result);
     }
   }
 
@@ -1068,18 +1110,22 @@ export class AllureReporter implements ReporterV2 {
   }
 
   private isInTestPlan(test: TestCase, metadata = this.getStaticTestMetadata(test)) {
-    if (!this.testPlan) {
+    const testPlan = this.testPlan;
+    if (!testPlan) {
       return true;
     }
 
     const { fullName, locationFullName, legacyFullName, staticAllureId } = metadata;
 
+    const subjects = [
+      { fullName: locationFullName, nativeSelector: fullName, id: staticAllureId },
+      { fullName: legacyFullName, id: staticAllureId },
+    ];
+    const exclusionPlan = { ...testPlan, tests: [] };
+
     return (
-      includedInTestPlan(this.testPlan, {
-        fullName: locationFullName,
-        nativeSelector: fullName,
-        id: staticAllureId,
-      }) || includedInTestPlan(this.testPlan, { fullName: legacyFullName, id: staticAllureId })
+      subjects.some((subject) => includedInTestPlan(testPlan, subject)) &&
+      subjects.every((subject) => includedInTestPlan(exclusionPlan, subject, { enableExcludedTests: true }))
     );
   }
 

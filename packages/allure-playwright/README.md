@@ -34,7 +34,7 @@ npm install -D allure-playwright
 
 Install Allure Report separately when you want to render the generated `allure-results`:
 
-- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/install/) to use the `allure` CLI
+- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/v2/install/) to use the `allure` CLI
 - or install Allure Report 3 with `npm install -D allure` to use `npx allure`
 
 ## Supported versions and platforms
@@ -42,7 +42,7 @@ Install Allure Report separately when you want to render the generated `allure-r
 - `"allure-playwright": ">=3.12.0"` requires `"@playwright/test": ">=1.62.0"`.
 - To use `"@playwright/test": ">=1.53.0 <1.62.0"`, use `"allure-playwright": "<=3.11.1"`.
 - Linux, macOS, and Windows wherever Playwright Test supports Node.js
-- this repository is validated in CI on Node.js 20 and 22
+- this repository is validated in CI on Node.js 24 and 26
 
 ## Usage
 
@@ -76,6 +76,32 @@ When the test run completes, the result files will be generated in the `./allure
 directory.
 
 You may select another location, or further customize the reporter's behavior with [the configuration options](https://allurereport.org/docs/playwright-configuration/).
+
+To hide steps generated from Playwright annotations that are not mapped to Allure metadata, set
+`reportAnnotations: false`:
+
+```js
+export default defineConfig({
+  reporter: [["allure-playwright", { reportAnnotations: false }]],
+});
+```
+
+Annotation steps are enabled by default, independently of `detail`. This option only controls their
+presentation as steps: labels, links, descriptions, and skip/fixme handling are preserved. The original
+annotations remain available to Playwright and other reporters.
+
+To hide Playwright API calls while keeping `expect` assertions as steps, set `reportMatchers: true`
+with `detail: false`:
+
+```js
+export default defineConfig({
+  reporter: [["allure-playwright", { detail: false, reportMatchers: true }]],
+});
+```
+
+`reportMatchers` controls Playwright `expect` steps, including assertions in hooks. When omitted,
+it follows `detail` (`true` by default). Set `reportMatchers: false` to hide assertion steps while
+keeping other details enabled. User-created steps and attachments are reported independently.
 
 To use name-based test selectors instead of source locations, enable the legacy full name format:
 
@@ -111,8 +137,8 @@ npx allure open ./allure-report
 Enhance the report by utilizing the runtime API:
 
 ```js
-import { describe, test } from "playwright";
 import * as allure from "allure-js-commons";
+import { describe, test } from "playwright";
 
 describe("signing in with a password", () => {
   test("sign in with a valid password", async () => {

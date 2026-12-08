@@ -33,45 +33,50 @@ npm install -D allure-jasmine
 
 Install Allure Report separately when you want to render the generated `allure-results`:
 
-- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/install/) to use the `allure` CLI
+- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/v2/install/) to use the `allure` CLI
 - or install Allure Report 3 with `npm install -D allure` to use `npx allure`
 
 ## Supported versions and platforms
 
 - `jasmine >= 2.7.0`
 - Linux, macOS, and Windows wherever Jasmine supports Node.js
-- this repository is validated in CI on Node.js 20 and 22
+- this repository is validated in CI on Node.js 24 and 26
 
 ## Usage
 
-Create a helper file (e.g., `helpers/setup.js` or `helpers/setup.ts`) and set up the Allure reporter in it:
+### Sequential execution
 
-```ts
+Create `spec/helpers/allure.mjs` and register the reporter.
+
+```js
 import AllureJasmineReporter from "allure-jasmine";
 
 jasmine.getEnv().addReporter(new AllureJasmineReporter());
 ```
 
-> Make sure the helper file is matched against the `helpers` regular expression in [`spec/support/jasmine.json`](https://jasmine.github.io/setup/nodejs.html#configuration).
+Include the helper in the `helpers` patterns in `spec/support/jasmine.json`, relative to `spec_dir`.
 
-When the test run completes, the result files will be generated in the `./allure-results` directory.
+```json
+{
+  "spec_dir": "spec",
+  "spec_files": ["**/*[sS]pec.?(m)js"],
+  "helpers": ["helpers/allure.mjs"]
+}
+```
 
-When a runner omits the spec filename, Allure uses the suite names and spec name as its `fullName` and identity, and builds `titlePath` from the known suites. No package label is added. Test plans can use this suite-based `fullName` as a selector. Specs with identical suite and spec names cannot be distinguished without filenames; keep these names unique when using such runners.
-
-You may select another location, or further customize the reporter's behavior with [the configuration options](https://allurereport.org/docs/jasmine-configuration/).
+Run `npx jasmine`. Allure writes the results to `./allure-results`.
 
 ### Parallel execution
 
-For Jasmine 5 or newer, register the reporter in each worker through `requires`.
-Create `spec/support/allure.mjs`:
+With Jasmine 5 or newer, create `spec/support/allure.mjs` and register the reporter.
 
 ```js
 import AllureJasmineReporter from "allure-jasmine";
 
-jasmine.getEnv().addReporter(new AllureJasmineReporter({ resultsDir: "allure-results" }));
+jasmine.getEnv().addReporter(new AllureJasmineReporter());
 ```
 
-Add it to `spec/support/jasmine.json`:
+Add the support file to `requires` in `spec/support/jasmine.json`. Remove any Allure reporter registration from your helpers.
 
 ```json
 {
@@ -81,31 +86,7 @@ Add it to `spec/support/jasmine.json`:
 }
 ```
 
-Then run, for example:
-
-```sh
-npx jasmine --parallel=2
-```
-
-Jasmine loads `requires` in every worker before loading helpers. This allows each
-worker to register its own reporter and runtime for metadata, steps, fixtures, and
-attachments. All workers write to the same results directory; their result files
-are combined when generating the report.
-
-Keep this setup file out of the `helpers` patterns and remove any other Allure
-reporter registration. Jasmine forbids adding reporters from helpers in parallel
-mode. Registering the Allure reporter on the main `ParallelRunner` is also
-unsupported: its events can interleave across workers. This worker-local setup
-does not require setting `reporterCapabilities.parallel` and also works with
-sequential execution.
-
-For CommonJS setup, use a `.cjs` file with
-`const AllureJasmineReporter = require("allure-jasmine")` and list that file in
-`requires` instead. Allure test plans continue to select tests by their IDs or
-file-based selectors in workers.
-
-Follow [Jasmine's parallel execution constraints](https://jasmine.github.io/tutorials/running_specs_in_parallel),
-including its requirements for randomization and hooks.
+Run `npx jasmine --parallel=2` for two workers. Allure writes their results to `./allure-results`.
 
 ### View the report
 

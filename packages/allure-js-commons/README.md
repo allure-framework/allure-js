@@ -34,7 +34,7 @@ npm install -D allure-js-commons
 
 If you are building a custom integration, install your framework alongside it and add Allure Report separately when you want to render results:
 
-- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/install/) to use the `allure` CLI
+- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/v2/install/) to use the `allure` CLI
 - or install Allure Report 3 with `npm install -D allure` to use `npx allure`
 
 ## View the report
@@ -58,7 +58,7 @@ npx allure open ./allure-report
 ## Supported versions and platforms
 
 - works in Node.js environments on Linux, macOS, and Windows
-- used by the official integrations in this repository, which are validated in CI on Node.js 20 and 22
+- used by the official integrations in this repository, which are validated in CI on Node.js 24 and 26
 - intended for frameworks and tooling that can produce or consume Allure runtime messages and result files
 
 ## Overview
@@ -70,6 +70,7 @@ The package root exports the API used directly inside tests:
 - labels and links: `epic`, `feature`, `story`, `owner`, `severity`, `issue`, `tms`, `tag`
 - descriptions and identifiers: `description`, `descriptionHtml`, `displayName`, `historyId`, `testCaseId`
 - execution details: `parameter`, `step`, `logStep`
+- numeric measurements: `metric`
 - attachments: `attachment`, `attachmentPath`, `globalAttachment`, `globalAttachmentPath`
 
 These helpers delegate to the active test runtime, which integrations register with `setGlobalTestRuntime()`.
@@ -81,6 +82,18 @@ The `allure-js-commons/sdk` entry points expose the pieces used by official inte
 - `sdk/runtime`: runtime message transport and global runtime registration
 - `sdk/reporter`: `ReporterRuntime`, writers, result factories, categories, environment info, and helper utilities
 - `sdk`: shared types, runtime message definitions, serialization helpers, and metadata parsing helpers
+
+## Record a metric
+
+Use `metric(key, value)` inside a test to record a numeric measurement for Allure Report 3. Reuse the same key
+across runs to compare the values in report history. Each call records a separate sample with the key as its
+result ID and the same timestamp for start and stop. Use a non-empty key and a finite number. Numeric strings are converted to numbers before recording.
+
+In Cypress, call `metric` inside a test or hook after the runner starts.
+
+```ts
+await allure.metric("application.build.size", bundleSizeInBytes);
+```
 
 ## Basic usage in tests
 

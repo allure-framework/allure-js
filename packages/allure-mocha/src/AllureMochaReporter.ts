@@ -144,7 +144,7 @@ export class AllureMochaReporter extends Mocha.reporters.Base {
     this.runtime.writeAttachment(root, null, name, buffer, { ...opts, wrapInStep: false });
   };
 
-  override done(failures: number, fn?: ((failures: number) => void) | undefined) {
+  override done(failures: number, fn?: (failures: number) => void) {
     this.runtime.writeEnvironmentInfo();
     this.runtime.writeCategoriesDefinitions();
     doneAll(this.#extraReporters, failures, fn);
@@ -166,13 +166,19 @@ export class AllureMochaReporter extends Mocha.reporters.Base {
 
   private onSuite = (suite: Mocha.Suite) => {
     if (!suite.parent && this.testplan) {
-      applyTestPlan(this.testplan.idIndex, this.testplan.fullNameIndex, suite);
+      applyTestPlan(this.testplan, suite);
     }
     const scopeUuid = this.runtime.startScope();
     this.scopesStack.push(scopeUuid);
   };
 
   private onSuiteEnd = (suite: Mocha.Suite) => {
+    const unfinishedTest = this.currentTest ? this.testsMap.get(this.currentTest) : undefined;
+    // A beforeEach failure skips Mocha's test end event. Finish the affected
+    // test after teardown, while its suite and fixture scopes still exist.
+    if (unfinishedTest?.parent === suite) {
+      this.onTestEnd(unfinishedTest);
+    }
     this.writeTestScopes(suite);
     const scopeUuid = this.scopesStack.pop();
     if (scopeUuid) {

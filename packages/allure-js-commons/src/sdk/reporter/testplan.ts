@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 
 import type { Label } from "../../model.js";
-import type { TestPlanV1 } from "../types.js";
+import type { TestPlanV1, TestPlanV1Test } from "../types.js";
 import { allureIdRegexp } from "../utils.js";
 
-export const parseTestPlan = (): TestPlanV1 | undefined => {
+export const parseTestPlan = (options: { enableExcludedTests?: boolean } = {}): TestPlanV1 | undefined => {
   const testPlanPath = process.env.ALLURE_TESTPLAN_PATH;
 
   if (!testPlanPath) {
@@ -27,8 +27,15 @@ export const parseTestPlan = (): TestPlanV1 | undefined => {
       return undefined;
     }
 
+    const hasExcludedTests =
+      options.enableExcludedTests && Array.isArray(testPlan.excludedTests) && testPlan.excludedTests.length > 0;
+
+    if (hasExcludedTests) {
+      testPlan.tests ??= [];
+    }
+
     // Execute all tests if test plan is empty
-    if (!Array.isArray(testPlan.tests) || testPlan.tests.length === 0) {
+    if (!Array.isArray(testPlan.tests) || (testPlan.tests.length === 0 && !hasExcludedTests)) {
       return undefined;
     }
 
@@ -43,6 +50,7 @@ export const parseTestPlan = (): TestPlanV1 | undefined => {
 export const includedInTestPlan = (
   testPlan: TestPlanV1,
   subject: { allureId?: string; id?: string; fullName?: string; nativeSelector?: string; tags?: string[] },
+  options: { enableExcludedTests?: boolean } = {},
 ): boolean => {
   const { allureId, id, fullName, nativeSelector, tags = [] } = subject;
   const effectiveId =
@@ -50,13 +58,20 @@ export const includedInTestPlan = (
     id ??
     tags.map((tag) => tag?.match(allureIdRegexp)?.groups?.id).find((maybeId) => maybeId !== undefined);
 
-  return testPlan.tests.some((test) => {
+  const matchesTest = (test: TestPlanV1Test) => {
     const idMatched = effectiveId !== undefined && test.id !== undefined && String(test.id) === effectiveId;
     const selectorMatched = fullName !== undefined && test.selector === fullName;
     const nativeSelectorMatched = nativeSelector !== undefined && test.selector === nativeSelector;
 
     return idMatched || selectorMatched || nativeSelectorMatched;
-  });
+  };
+
+  if (testPlan.tests.length === 0 && testPlan.excludedTests?.length === 0) return true;
+
+  const selected = testPlan.tests.length === 0 || testPlan.tests.some(matchesTest);
+  if (!options.enableExcludedTests) return selected;
+
+  return selected && !testPlan.excludedTests?.some(matchesTest);
 };
 
 export const addSkipLabel = (labels: Label[]) => {

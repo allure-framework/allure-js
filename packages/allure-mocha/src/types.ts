@@ -5,6 +5,9 @@ import type { ReporterConstructor } from "mocha";
 export type TestPlanIndices = {
   fullNameIndex: ReadonlySet<string>;
   idIndex: ReadonlySet<string>;
+  excludedFullNameIndex: ReadonlySet<string>;
+  excludedIdIndex: ReadonlySet<string>;
+  hasSelection: boolean;
 };
 
 export type AllureMochaTestData = {
@@ -32,4 +35,4 @@ export type ReporterOptions = Record<string, any>;
 
 export type ReporterEntry = ReporterModuleOrCtor | [ReporterModuleOrCtor] | [ReporterModuleOrCtor, ReporterOptions];
 
-export type ReporterDoneFn = (failures: number, fn?: ((failures: number) => void) | undefined) => void;
+export type ReporterDoneFn = (failures: number, fn?: (failures: number) => void) => void;

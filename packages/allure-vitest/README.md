@@ -42,7 +42,7 @@ npm install -D allure-vitest
 
 Install Allure Report separately when you want to render the generated `allure-results`:
 
-- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/install/) to use the `allure` CLI
+- follow the [Allure Report 2 installation guide](https://allurereport.org/docs/v2/install/) to use the `allure` CLI
 - or install Allure Report 3 with `npm install -D allure` to use `npx allure`
 
 ## Supported versions and platforms
@@ -50,7 +50,7 @@ Install Allure Report separately when you want to render the generated `allure-r
 - Node mode: `vitest >= 1.3.0` (with a matching `@vitest/runner` for Vitest older than 4.1)
 - Browser mode: `vitest >= 4.1.0` and a matching Vitest browser provider package
 - Linux, macOS, and Windows wherever Vitest supports Node.js
-- this repository is validated in CI on Node.js 20 and 22
+- this repository is validated in CI on Node.js 24 and 26
 
 ## Usage
 
@@ -134,13 +134,25 @@ npx allure generate ./allure-results
 npx allure open ./allure-report
 ```
 
+## Suite hierarchy
+
+By default, the Suites view groups tests by the relative test file path, followed
+by their `describe` blocks. The file path becomes `parentSuite`, the first
+`describe` becomes `suite`, and further blocks are joined with `>` into
+`subSuite`. This also distinguishes files with the same name in different
+folders.
+
+Explicit `parentSuite`, `suite`, and `subSuite` labels supplied through the
+runtime API, test title metadata, or environment variables take precedence over
+the corresponding defaults. Missing levels keep their default values.
+
 ## Allure API
 
 Enhance the report by utilizing the runtime API:
 
 ```js
-import { describe, it } from "vitest";
 import * as allure from "allure-js-commons";
+import { describe, it } from "vitest";
 
 describe("signing in with a password", () => {
   it("should sign in with a valid password", async () => {

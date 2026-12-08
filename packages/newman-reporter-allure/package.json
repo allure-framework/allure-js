@@ -1,6 +1,6 @@
 {
   "name": "newman-reporter-allure",
-  "version": "3.14.0",
+  "version": "3.16.0",
   "description": "Allure Newman integration",
   "keywords": [
     "allure",
@@ -43,14 +43,16 @@
     "allure-report": "allure serve ./out/allure-results",
     "clean": "rimraf ./dist ./out",
     "compile": "run-s 'compile:*'",
-    "compile:esm": "babel --config-file ./babel.esm.json ./src --out-dir ./dist/esm --extensions '.ts' --source-maps",
-    "compile:cjs": "babel --config-file ./babel.cjs.json ./src --out-dir ./dist/cjs --extensions '.ts' --source-maps",
+    "compile:esm": "babel --config-file ./babel.esm.json ./src --out-dir ./dist/esm --extensions .ts --source-maps",
+    "compile:cjs": "babel --config-file ./babel.cjs.json ./src --out-dir ./dist/cjs --extensions .ts --source-maps",
     "compile:types": "tsc",
     "compile:fixup": "node ./scripts/fixup.mjs",
     "generate-report": "allure generate ./out/allure-results -o ./out/allure-report --clean",
-    "lint": "oxlint --import-plugin src test",
-    "lint:fix": "oxlint --import-plugin --fix src test",
-    "test": "ALLURE_TEST_MODE=1 ALLURE_LABEL_A=a ALLURE_LABEL_B=b vitest run"
+    "lint": "vp lint src test",
+    "lint:fix": "vp lint --fix src test",
+    "test": "run-s test:prepare test:run",
+    "test:prepare": "yarn workspaces foreach -R --topological-dev run compile",
+    "test:run": "ALLURE_TEST_MODE=1 ALLURE_LABEL_A=a ALLURE_LABEL_B=b vp test run"
   },
   "dependencies": {
     "allure-js-commons": "workspace:*"
@@ -67,12 +69,14 @@
     "allure-vitest": "workspace:*",
     "babel-plugin-add-module-exports": "^1.0.4",
     "msw": "1",
-    "newman": "^6.2.2",
+    "newman": "patch:newman@npm%3A6.2.2#~/.yarn/patches/newman-npm-6.2.2-125a58b91a.patch",
     "npm-run-all2": "^9.0.2",
-    "postman-collection": "^5.0.0",
+    "postman-collection": "patch:postman-collection@npm%3A5.3.1#~/.yarn/patches/postman-collection-npm-5.3.1-f8edb0c9d6.patch",
     "rimraf": "^6.0.0",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.11"
+    "vite": "npm:@voidzero-dev/vite-plus-core@^8.3.8000",
+    "vite-plus": "^1.7.0",
+    "vitest": "^5.1.0"
   },
   "peerDependencies": {
     "newman": ">=3.5.0"
