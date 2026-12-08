@@ -19,7 +19,7 @@ The docs for Allure Jasmine are available at [https://allurereport.org/docs/jasm
 ## Features
 
 - writes Allure results from Jasmine reporter events
-- supports Jasmine's native parallel execution with a worker-local reporter
+- supports Jasmine's native parallel execution
 - supports runtime metadata, nested steps, parameters, and attachments through `allure-js-commons`
 - works with Allure Report 2 and Allure Report 3
 
