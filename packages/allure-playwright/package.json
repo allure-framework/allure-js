@@ -1,6 +1,6 @@
 {
   "name": "allure-playwright",
-  "version": "3.15.0",
+  "version": "3.16.0",
   "description": "Allure Playwright integration",
   "keywords": [
     "allure",
@@ -57,8 +57,9 @@
     "generate-report": "allure generate ./out/allure-results -o ./out/allure-report --clean",
     "lint": "vp lint src test",
     "lint:fix": "vp lint --fix src test",
-    "pretest": "run-p compile",
-    "test": "vp test run"
+    "test": "run-s test:prepare test:run",
+    "test:prepare": "yarn workspaces foreach -R --topological-dev run compile",
+    "test:run": "vp test run"
   },
   "dependencies": {
     "allure-js-commons": "workspace:*"
@@ -74,7 +75,7 @@
     "allure-commandline": "^2.29.0",
     "allure-vitest": "workspace:*",
     "babel-plugin-transform-import-meta": "^2.3.3",
-    "glob": "^11.1.0",
+    "glob": "^14.0.6",
     "npm-run-all2": "^9.0.2",
     "rimraf": "^6.0.0",
     "typescript": "^6.0.3",

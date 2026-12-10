@@ -19,6 +19,7 @@ The docs for Allure Jasmine are available at [https://allurereport.org/docs/jasm
 ## Features
 
 - writes Allure results from Jasmine reporter events
+- supports Jasmine's native parallel execution
 - supports runtime metadata, nested steps, parameters, and attachments through `allure-js-commons`
 - works with Allure Report 2 and Allure Report 3
 
@@ -43,21 +44,49 @@ Install Allure Report separately when you want to render the generated `allure-r
 
 ## Usage
 
-Create a helper file (e.g., `helpers/setup.js` or `helpers/setup.ts`) and set up the Allure reporter in it:
+### Sequential execution
 
-```ts
+Create `spec/helpers/allure.mjs` and register the reporter.
+
+```js
 import AllureJasmineReporter from "allure-jasmine";
 
 jasmine.getEnv().addReporter(new AllureJasmineReporter());
 ```
 
-> Make sure the helper file is matched against the `helpers` regular expression in [`spec/support/jasmine.json`](https://jasmine.github.io/setup/nodejs.html#configuration).
+Include the helper in the `helpers` patterns in `spec/support/jasmine.json`, relative to `spec_dir`.
 
-When the test run completes, the result files will be generated in the `./allure-results` directory.
+```json
+{
+  "spec_dir": "spec",
+  "spec_files": ["**/*[sS]pec.?(m)js"],
+  "helpers": ["helpers/allure.mjs"]
+}
+```
 
-When a runner omits the spec filename, Allure uses the suite names and spec name as its `fullName` and identity, and builds `titlePath` from the known suites. No package label is added. Test plans can use this suite-based `fullName` as a selector. Specs with identical suite and spec names cannot be distinguished without filenames; keep these names unique when using such runners.
+Run `npx jasmine`. Allure writes the results to `./allure-results`.
 
-You may select another location, or further customize the reporter's behavior with [the configuration options](https://allurereport.org/docs/jasmine-configuration/).
+### Parallel execution
+
+With Jasmine 5 or newer, create `spec/support/allure.mjs` and register the reporter.
+
+```js
+import AllureJasmineReporter from "allure-jasmine";
+
+jasmine.getEnv().addReporter(new AllureJasmineReporter());
+```
+
+Add the support file to `requires` in `spec/support/jasmine.json`. Remove any Allure reporter registration from your helpers.
+
+```json
+{
+  "spec_dir": "spec",
+  "spec_files": ["**/*[sS]pec.?(m)js"],
+  "requires": ["./spec/support/allure.mjs"]
+}
+```
+
+Run `npx jasmine --parallel=2` for two workers. Allure writes their results to `./allure-results`.
 
 ### View the report
 

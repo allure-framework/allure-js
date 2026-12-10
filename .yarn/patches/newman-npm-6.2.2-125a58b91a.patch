@@ -1,0 +1,22 @@
+diff --git a/lib/run/options.js b/lib/run/options.js
+index 19c876ce2ae4c0bfb388f53e9839eae6b8cbd9b0..ef83230c7f3e7bcc032e4abc1f1a45ccc88528e6 100644
+--- a/lib/run/options.js
++++ b/lib/run/options.js
+@@ -6,7 +6,7 @@ var _ = require('lodash'),
+     CookieJar = require('@postman/tough-cookie').CookieJar,
+     transformer = require('postman-collection-transformer'),
+     liquidJSON = require('liquid-json'),
+-    parseCsv = require('csv-parse'),
++    parseCsv = require('csv-parse').parse,
+     util = require('../util'),
+     config = require('../config'),
+ 
+@@ -292,7 +292,7 @@ var _ = require('lodash'),
+                             escape: '"', // escape character
+                             cast: csvAutoParse, // function to cast values of individual fields
+                             trim: true, // ignore whitespace immediately around the delimiter
+-                            relax: true, // allow using quotes without escaping inside unquoted string
++                            relax_quotes: true, // allow using quotes without escaping inside unquoted string
+                             relax_column_count: true, // ignore inconsistent columns count
+                             bom: true // strip the byte order mark (BOM) from the input string
+                         }, cb);

@@ -1,6 +1,6 @@
 {
   "name": "allure-node-performance",
-  "version": "3.15.0",
+  "version": "3.16.0",
   "description": "Allure integration for Node.js performance measures",
   "keywords": [
     "allure",
@@ -45,7 +45,7 @@
     "lint": "vp lint src test",
     "lint:fix": "vp lint --fix src test",
     "test": "run-s test:prepare test:run",
-    "test:prepare": "yarn workspace allure-js-commons compile && yarn run compile",
+    "test:prepare": "yarn workspaces foreach -R --topological-dev run compile",
     "test:run": "vp test run"
   },
   "dependencies": {
