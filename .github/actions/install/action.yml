@@ -19,11 +19,11 @@ runs:
       with:
         node-version: ${{ inputs.node-version }}
         registry-url: ${{ inputs.registry-url }}
-        # disable cache, .yarn/cache is already checked in git
-        cache: ""
+        cache: yarn
+        cache-dependency-path: yarn.lock
         package-manager-cache: false
     - name: Install dependencies
       shell: bash
       env:
         YARN_ENABLE_HARDENED_MODE: ${{ inputs.yarn-hardened-mode }}
-      run: yarn install --immutable --immutable-cache ${{ inputs.yarn-hardened-mode == '1' && '--check-cache' || '' }}
+      run: yarn install --immutable
