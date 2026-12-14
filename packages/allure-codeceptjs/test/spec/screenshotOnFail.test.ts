@@ -113,6 +113,71 @@ it("should support screenshot plugin", async () => {
   );
 }, 10_000);
 
+it("should skip a screenshot that the helper did not save", async () => {
+  const { tests, attachments } = await runCodeceptJsInlineTest({
+    "login.test.js": `
+        Feature("login-feature");
+        Scenario("login-scenario", async ({ I }) => {
+          await I.fail();
+        });
+      `,
+    "codecept.conf.js": `
+        const path = require("node:path");
+        const { setCommonPlugins } = require("./codeceptjs-configure.js");
+
+        setCommonPlugins();
+
+        exports.config = {
+          tests: "./**/*.test.js",
+          output: path.resolve(__dirname, "./output"),
+          plugins: {
+            allure: {
+              require: require.resolve("allure-codeceptjs"),
+              enabled: true,
+            },
+            screenshot: {
+              enabled: true,
+              on: "fail",
+            }
+          },
+          helpers: {
+            Playwright: {
+              require: "./helper.js",
+            },
+          },
+        };
+      `,
+    "helper.js": `
+        const Helper = require("@codeceptjs/helper");
+
+        class MyHooksHelper extends Helper {
+          async fail() {
+            await Promise.reject(new Error("should have failed"));
+          }
+
+          // like the Playwright helper without a page, e.g. when the browser did not start
+          async saveScreenshot() {}
+        }
+
+        module.exports = MyHooksHelper;
+      `,
+  });
+
+  expect(Object.keys(attachments)).toHaveLength(0);
+  expect(tests).toEqual([
+    expect.objectContaining({
+      status: Status.BROKEN,
+      name: "login-scenario",
+      steps: [
+        expect.objectContaining({
+          name: "I fail",
+          status: Status.BROKEN,
+        }),
+      ],
+    }),
+  ]);
+}, 10_000);
+
 it("attaches failure-time artifacts when scenario fails in before hook", async () => {
   const { tests, attachments } = await runCodeceptJsInlineTest({
     "before-hook-failure.test.js": `
