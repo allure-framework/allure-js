@@ -120,11 +120,18 @@ const limitString = (value: string, maxLength: number) =>
   value.length > maxLength ? `${value.slice(0, maxLength)}... <truncated>` : value;
 
 const formatFunction = (value: AnyFunction) => {
-  if (value.prototype instanceof Error) {
-    return value.name || "Error";
-  }
+  // Callable proxies (e.g. Angular signal forms' FieldTree) may return a non-string name or throw on property access
+  try {
+    const name = typeof value.name === "string" ? value.name : "";
 
-  return value.name ? `[Function ${value.name}]` : "[Function]";
+    if (value.prototype instanceof Error) {
+      return name || "Error";
+    }
+
+    return name ? `[Function ${name}]` : "[Function]";
+  } catch {
+    return "[Function]";
+  }
 };
 
 const getAsymmetricMatcherName = (value: AsymmetricMatcher): string | undefined => {
