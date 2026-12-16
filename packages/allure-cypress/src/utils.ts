@@ -34,3 +34,6 @@ export const last = <T = unknown>(arr: T[]): T | undefined => {
 };
 
 export const isDefined = <T>(value: T | undefined): value is T => typeof value !== "undefined";
+
+export const isAllureDisabledValue = (value: unknown): boolean =>
+  value === false || (typeof value === "string" && value.toLowerCase() === "false");

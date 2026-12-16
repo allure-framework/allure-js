@@ -23,6 +23,8 @@ type CypressTestFiles = Record<string, (modulesPaths: AllureCypressPaths) => str
 
 type AllureResultsWithTimestamps = AllureResults & {
   timestamps: Map<string, Date>;
+  exitCode: number | null;
+  resultsDirExists: boolean;
 };
 
 type CypressRunOptions = {
@@ -42,6 +44,8 @@ export const runCypressInlineTest = async (
     categories: [],
     envInfo: undefined,
     timestamps: new Map(),
+    exitCode: null,
+    resultsDirExists: false,
   };
   const testDir = join(__dirname, "fixtures", randomUUID());
   // Keep inner Cypress results invisible to top-level `allure run` collection.
@@ -148,6 +152,7 @@ export const runCypressInlineTest = async (
       });
 
       const [code, signal] = (await once(testProcess, "exit")) as [number | null, NodeJS.Signals | null];
+      res.exitCode = code;
       if (code !== 0) {
         stdout.forEach((out) => process.stdout.write(out));
         stderr.forEach((out) => process.stderr.write(out));
@@ -167,6 +172,7 @@ export const runCypressInlineTest = async (
       const testResultsDir = allureResultsDir;
       try {
         const resultFiles = await readdir(testResultsDir);
+        res.resultsDirExists = true;
 
         for (const resultFile of resultFiles) {
           const fullPath = join(testResultsDir, resultFile);
