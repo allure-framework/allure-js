@@ -28,7 +28,80 @@ const SYNC_STEP_PURE_FUNCTION_ERROR =
 
 export const initTestRuntime = () => setGlobalTestRuntime(new AllureCypressTestRuntime() as TestRuntime);
 
+export const initDisabledTestRuntime = () => setGlobalTestRuntime(disabledTestRuntime);
+
 export const getTestRuntime = () => getGlobalTestRuntime() as AllureCypressTestRuntime;
+
+const resolveVoid = (): PromiseLike<void> =>
+  typeof Cypress !== "undefined" && Cypress.Promise ? Cypress.Promise.resolve() : Promise.resolve();
+
+const noop = () => {};
+
+const disabledSyncTestRuntime: SyncTestRuntime = {
+  labels: noop,
+  links: noop,
+  parameter: noop,
+  description: noop,
+  descriptionHtml: noop,
+  precondition: noop,
+  preconditionHtml: noop,
+  expectedResult: noop,
+  expectedResultHtml: noop,
+  displayName: noop,
+  historyId: noop,
+  testCaseId: noop,
+  attachment: noop,
+  attachmentFromPath: noop,
+  globalAttachment: noop,
+  globalAttachmentFromPath: noop,
+  globalError: noop,
+  logStep: noop,
+  step: <T = void>(_name: string, body: () => T): T => {
+    const result = body();
+
+    if (isPromise(result)) {
+      // eslint-disable-next-line no-console
+      console.warn(SYNC_STEP_PURE_FUNCTION_ERROR);
+      throw new Error(SYNC_STEP_PURE_FUNCTION_ERROR);
+    }
+
+    return result;
+  },
+  stepDisplayName: noop,
+  stepParameter: noop,
+};
+
+const disabledTestRuntime: TestRuntime = {
+  sync: disabledSyncTestRuntime,
+  labels: resolveVoid,
+  links: resolveVoid,
+  parameter: resolveVoid,
+  description: resolveVoid,
+  descriptionHtml: resolveVoid,
+  precondition: resolveVoid,
+  preconditionHtml: resolveVoid,
+  expectedResult: resolveVoid,
+  expectedResultHtml: resolveVoid,
+  displayName: resolveVoid,
+  historyId: resolveVoid,
+  testCaseId: resolveVoid,
+  attachment: resolveVoid,
+  attachmentFromPath: resolveVoid,
+  globalAttachment: resolveVoid,
+  globalAttachmentFromPath: resolveVoid,
+  globalError: resolveVoid,
+  metrics: resolveVoid,
+  logStep: resolveVoid,
+  step: <T = void>(_name: string, body: () => T | PromiseLike<T>): PromiseLike<T> => {
+    if (typeof cy !== "undefined" && typeof cy.wrap === "function") {
+      return cy.wrap(ALLURE_STEP_CMD_SUBJECT, { log: false }).then(() => Cypress.Promise.resolve(body()));
+    }
+
+    return Promise.resolve().then(body);
+  },
+  stepDisplayName: resolveVoid,
+  stepParameter: resolveVoid,
+};
 
 type SerializedBuffer = {
   type: "Buffer";
