@@ -1,4 +1,5 @@
 import type { GlobalErrorArgs } from "../../model.js";
+import type { EnvironmentInfo } from "../types.js";
 import { isPromise } from "../utils.js";
 import type { SyncTestRuntime, TestRuntime } from "./types.js";
 
@@ -26,6 +27,10 @@ export class NoopSyncTestRuntime implements SyncTestRuntime {
   }
 
   globalError(..._: GlobalErrorArgs) {
+    this.warning();
+  }
+
+  environmentInfo(_: EnvironmentInfo) {
     this.warning();
   }
 
@@ -139,6 +144,10 @@ export class NoopTestRuntime implements TestRuntime {
   }
 
   async metrics() {
+    await this.warning();
+  }
+
+  async environmentInfo() {
     await this.warning();
   }
 

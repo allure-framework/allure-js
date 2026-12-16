@@ -86,6 +86,17 @@ describe("global methods", () => {
     });
   });
 
+  it("should create environment info message", async () => {
+    const messageTestRuntime = implementMessageTestRuntime();
+
+    await messageTestRuntime.environmentInfo({ service: "api", version: "1.2.3" });
+
+    expect(messageTestRuntime.sendMessage).toHaveBeenCalledWith({
+      type: "environment_info",
+      data: { service: "api", version: "1.2.3" },
+    });
+  });
+
   it("should create global attachment message", async () => {
     const messageTestRuntime = implementMessageTestRuntime();
 

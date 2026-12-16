@@ -725,6 +725,14 @@ describe("isGlobalRuntimeMessage", () => {
         },
       }),
     ).toBe(true);
+    expect(
+      isGlobalRuntimeMessage({
+        type: "environment_info",
+        data: {
+          service: "api",
+        },
+      }),
+    ).toBe(true);
   });
 
   it("should return false for scoped runtime messages", () => {
