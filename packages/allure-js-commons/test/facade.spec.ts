@@ -1,6 +1,13 @@
 import { type Mocked, describe, expect, it, vi } from "vitest";
 
-import { globalAttachment, globalAttachmentPath, globalError, logStep, metric } from "../src/facade.js";
+import {
+  environmentInfo,
+  globalAttachment,
+  globalAttachmentPath,
+  globalError,
+  logStep,
+  metric,
+} from "../src/facade.js";
 import { Status } from "../src/model.js";
 import { type TestRuntime } from "../src/sdk/runtime/index.js";
 
@@ -11,6 +18,7 @@ const mockRuntime = (): Mocked<TestRuntime> => {
     description: vi.fn(),
     descriptionHtml: vi.fn(),
     displayName: vi.fn(),
+    environmentInfo: vi.fn(),
     expectedResult: vi.fn(),
     expectedResultHtml: vi.fn(),
     globalAttachment: vi.fn(),
@@ -112,6 +120,15 @@ describe("global runtime methods", () => {
     await globalError({ message: "boom", trace: "stack" });
 
     expect(runtime.globalError).toHaveBeenCalledWith({ message: "boom", trace: "stack" });
+  });
+
+  it("should set environment info", async () => {
+    const runtime = mockRuntime();
+    vi.stubGlobal("allureTestRuntime", () => runtime);
+
+    await environmentInfo({ service: "api", version: "1.2.3" });
+
+    expect(runtime.environmentInfo).toHaveBeenCalledWith({ service: "api", version: "1.2.3" });
   });
 
   it("should add global attachment from path", async () => {
