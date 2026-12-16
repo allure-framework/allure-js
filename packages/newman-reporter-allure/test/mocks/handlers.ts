@@ -21,6 +21,10 @@ export const handlers = [
     );
   }),
 
+  rest.post("http://example.com/echo", (req, res, ctx) => {
+    return res(ctx.status(200), ctx.json({ ok: true }));
+  }),
+
   rest.get("http://example.com/timeout", (req, res) => {
     return res.networkError("Timeout");
   }),
