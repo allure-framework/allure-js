@@ -714,19 +714,15 @@ export default class AllureCucumberReporter extends Formatter {
     }
 
     if (message.mediaType === ALLURE_RUNTIME_MESSAGE_CONTENT_TYPE) {
+      const runtimeMessages = this.parseRuntimeMessages(message.body);
       if (fixtureUuid && testUuid) {
-        const runtimeMessages = this.parseRuntimeMessages(message.body);
-        const hasPlaywrightTrace = runtimeMessages.some(
-          (msg) =>
-            (msg.type === "attachment_content" || msg.type === "attachment_path") &&
-            msg.data.contentType === ContentType.PLAYWRIGHT_TRACE,
-        );
-        if (hasPlaywrightTrace) {
-          this.applyRuntimeAttachmentMessages(testUuid, message.body);
-          return;
+        for (const runtimeMessage of runtimeMessages) {
+          const targetUuid = this.shouldApplyMessageToTest(runtimeMessage) ? testUuid : fixtureUuid;
+          this.allureRuntime.applyRuntimeMessages(targetUuid, [runtimeMessage]);
         }
+        return;
       }
-      this.applyRuntimeAttachmentMessages(rootUuid, message.body);
+      this.applyRuntimeAttachmentMessages(rootUuid, runtimeMessages);
       return;
     }
 
@@ -756,8 +752,22 @@ export default class AllureCucumberReporter extends Formatter {
     return Array.isArray(parsedMessage) ? parsedMessage : [parsedMessage];
   }
 
-  private applyRuntimeAttachmentMessages(rootUuid: string | undefined, messageBody: string): void {
-    const runtimeMessages = this.parseRuntimeMessages(messageBody);
+  private shouldApplyMessageToTest(message: RuntimeMessage): boolean {
+    if (message.type === "metadata") {
+      return true;
+    }
+
+    if (
+      (message.type === "attachment_content" || message.type === "attachment_path") &&
+      message.data.contentType === ContentType.PLAYWRIGHT_TRACE
+    ) {
+      return true;
+    }
+
+    return false;
+  }
+
+  private applyRuntimeAttachmentMessages(rootUuid: string | undefined, runtimeMessages: RuntimeMessage[]): void {
     if (rootUuid) {
       this.allureRuntime.applyRuntimeMessages(rootUuid, runtimeMessages);
     } else {
