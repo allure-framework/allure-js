@@ -73,6 +73,11 @@ test("verify headers", async () => {
       type: "text/plain",
     },
     {
+      name: "Request cURL",
+      source: expect.stringContaining("attachment.txt"),
+      type: "text/plain",
+    },
+    {
       name: "Response Headers",
       source: expect.stringContaining("attachment.json"),
       type: "application/json",

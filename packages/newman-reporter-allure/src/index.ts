@@ -20,6 +20,7 @@ import {
 import type { ConsoleEvent, Cursor, NewmanRunExecutionAssertion } from "newman";
 import type { CollectionDefinition, HeaderList, Item, Request, Response } from "postman-collection";
 
+import { requestToCurl } from "./curl.js";
 import type { PmItem, RunningItem, ScriptExecution } from "./model.js";
 import { extractMeta, getExecutedScripts } from "./utils.js";
 
@@ -187,6 +188,10 @@ class AllureReporter {
 
     if (requestData?.body?.mode === "raw" && requestData.body.raw) {
       this.#attachString("Request Body", requestData.body.raw);
+    }
+
+    if (requestData) {
+      this.#attachString("Request cURL", requestToCurl(requestData));
     }
 
     if (response?.headers && response?.headers?.count() > 0) {
