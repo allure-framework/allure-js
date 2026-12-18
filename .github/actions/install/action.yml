@@ -17,7 +17,8 @@ runs:
   steps:
     - uses: actions/setup-node@v6
       with:
-        node-version: ${{ inputs.node-version }}
+        # Node 26 releases before 26.15.1 are affected by CVE-2026-143945.
+        node-version: ${{ inputs.node-version == '26' && '^26.15.1' || inputs.node-version }}
         registry-url: ${{ inputs.registry-url }}
         cache: yarn
         cache-dependency-path: yarn.lock
