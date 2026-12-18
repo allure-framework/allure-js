@@ -42,6 +42,8 @@ test("signing in", async () => {
 });
 ```
 
+On Node.js 26, use 26.15.1 or later for the [`JSON.parse()` security fix](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+
 Full runtime API support with unchanged `node:test` imports requires Node.js 26.1 or newer. On older Node.js versions,
 you can still use `allure-node-test/reporter` without the setup preload for basic pass, fail, skip, and todo results:
 
