@@ -4,7 +4,7 @@ description: Set up Node.js, install deps
 inputs:
   node-version:
     description: Node.js version
-    default: 26
+    default: "^26.15.1"
   registry-url:
     description: Optional npm registry URL
     default: ""
@@ -17,8 +17,7 @@ runs:
   steps:
     - uses: actions/setup-node@v6
       with:
-        # Node 26 releases before 26.15.1 are affected by CVE-2026-143945.
-        node-version: ${{ inputs.node-version == '26' && '^26.15.1' || inputs.node-version }}
+        node-version: ${{ inputs.node-version }}
         registry-url: ${{ inputs.registry-url }}
         cache: yarn
         cache-dependency-path: yarn.lock

@@ -43,18 +43,23 @@ jobs:
         run: yarn workspace allure-js-commons test
 
   build-verify:
-    name: "Build Verify (${{ matrix.node-version }}, ${{ matrix.os }})"
+    name: "Build Verify (${{ matrix.node-major }}, ${{ matrix.os }})"
     needs: [lint]
     if: github.event_name != 'merge_group'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        node-version: [24, 26]
+        node-major: [24, 26]
         os: [ubuntu-latest, windows-latest]
+        include: &node-versions
+          - node-major: 24
+            node-version: "24"
+          - node-major: 26
+            node-version: "^26.15.1"
         # ubuntu-latest + node 26 is already verified in lint job
         exclude:
-          - node-version: 26
+          - node-major: 26
             os: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -68,21 +73,22 @@ jobs:
           node-version: ${{ matrix.node-version }}
 
   test-suite:
-    name: "Test ${{ matrix.suite.id }} (${{ matrix.node-version }}, ${{ matrix.os }})"
+    name: "Test ${{ matrix.suite.id }} (${{ matrix.node-major }}, ${{ matrix.os }})"
     needs: [build-verify]
     if: github.event_name != 'merge_group'
     runs-on: ${{ matrix.os }}
     env:
-      ALLURE_MATRIX_ENV: ${{ matrix.os }}-node-${{ matrix.node-version }}
-      ALLURE_DUMP_NAME: allure-results-${{ matrix.os }}-node${{ matrix.node-version }}-${{ matrix.suite.id }}${{ matrix.suite.shard && format('-{0}', matrix.suite.shard) || '' }}
+      ALLURE_MATRIX_ENV: ${{ matrix.os }}-node-${{ matrix.node-major }}
+      ALLURE_DUMP_NAME: allure-results-${{ matrix.os }}-node${{ matrix.node-major }}-${{ matrix.suite.id }}${{ matrix.suite.shard && format('-{0}', matrix.suite.shard) || '' }}
       SHARD: ${{ matrix.suite.shard }}
       SHARD_TOTAL: ${{ matrix.suite.shardTotal }}
       TEST_PACKAGES: ${{ matrix.suite.packages }}
     strategy:
       fail-fast: false
       matrix:
-        node-version: [24, 26]
+        node-major: [24, 26]
         os: [ubuntu-latest, windows-latest]
+        include: *node-versions
         suite:
           - id: cypress
             packages: allure-cypress
@@ -104,7 +110,7 @@ jobs:
             packages: allure-js-commons,allure-ava,allure-axios,allure-fetch,allure-node-performance,allure-tinybench,allure-bun,allure-chai,allure-jasmine,allure-jest,allure-node-test,allure-cucumberjs,allure-codeceptjs,newman-reporter-allure,allure-mocha
             requirePwChromium: false
         exclude:
-          - node-version: 24
+          - node-major: 24
             os: windows-latest
     steps:
       - uses: actions/checkout@v6
