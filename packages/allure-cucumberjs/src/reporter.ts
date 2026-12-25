@@ -459,23 +459,27 @@ export default class AllureCucumberReporter extends Formatter {
     }
 
     for (const example of scenario.examples) {
+      const currentRow = example?.tableBody?.find((tb) => astIds.includes(tb.id));
+
+      // the test comes from one row, so other Examples tables don't belong to its result
+      if (!currentRow) {
+        continue;
+      }
+
       const exampleName = example?.name ? `Examples: ${example.name}` : "Examples";
       const parameterNames = example?.tableHeader?.cells.map((cell) => cell.value);
       const csvDataTableHeader = parameterNames ? serializeCsvRow(parameterNames) : "";
 
-      const currentRow = example?.tableBody?.find((tb) => astIds.includes(tb.id));
-      if (currentRow) {
-        const parameters = currentRow.cells.map((cell, index) => {
-          const paramName = parameterNames && parameterNames.length > index ? parameterNames[index] : `arg${index}`;
-          const paramValue = cell.value;
-          return {
-            name: paramName,
-            value: paramValue,
-          };
-        });
+      const parameters = currentRow.cells.map((cell, index) => {
+        const paramName = parameterNames && parameterNames.length > index ? parameterNames[index] : `arg${index}`;
+        const paramValue = cell.value;
+        return {
+          name: paramName,
+          value: paramValue,
+        };
+      });
 
-        this.allureRuntime.updateTest(testUuid, (tr) => (tr.parameters = [...tr.parameters, ...parameters]));
-      }
+      this.allureRuntime.updateTest(testUuid, (tr) => (tr.parameters = [...tr.parameters, ...parameters]));
 
       const csvDataTableBody =
         example?.tableBody.map((row) => serializeCsvRow(row.cells.map((cell) => cell.value))).join("\n") || "";
