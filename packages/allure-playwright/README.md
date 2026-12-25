@@ -103,19 +103,6 @@ export default defineConfig({
 it follows `detail` (`true` by default). Set `reportMatchers: false` to hide assertion steps while
 keeping other details enabled. User-created steps and attachments are reported independently.
 
-To use name-based test selectors instead of source locations, enable the legacy full name format:
-
-```js
-import { defineConfig } from "@playwright/test";
-
-export default defineConfig({
-  reporter: [["allure-playwright", { useLegacyFullName: true }]],
-});
-```
-
-This produces full names in the `file#suite test` format instead of `file:line:column`. Test names must be unique
-within the same suite when this option is enabled.
-
 ### View the report
 
 Use Allure Report 2:

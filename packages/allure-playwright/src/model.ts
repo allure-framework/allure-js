@@ -17,6 +17,7 @@ export interface AllurePlaywrightReporterConfig extends ReporterConfig {
   /** Whether to report Playwright expect steps. Defaults to the value of detail. */
   reportMatchers?: boolean;
   suiteTitle?: boolean;
+  /** @deprecated Has no effect. */
   useLegacyFullName?: boolean;
 }
 
