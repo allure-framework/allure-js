@@ -129,6 +129,27 @@ When("they sign in with a valid password", async function () {
 
 More details about the API are available at [https://allurereport.org/docs/cucumberjs-reference/](https://allurereport.org/docs/cucumberjs-reference/).
 
+### Hooks
+
+You can also use the Allure API inside `Before` and `After` hooks. Test-level annotations (`label`, `link`, `parameter`, `description`, etc.) are applied to the scenario's test result, while steps and attachments are recorded in the corresponding hook fixture:
+
+```js
+import { Before, After } from "@cucumber/cucumber";
+import * as allure from "allure-js-commons";
+
+Before(async function () {
+  await allure.label("layer", "e2e");
+  await allure.step("Authenticate user", async () => {
+    // ...
+  });
+});
+
+After(async function () {
+  await allure.parameter("cleanup", "done");
+  await allure.attachment("diagnostics", "ok", "text/plain");
+});
+```
+
 ### Sync API
 
 When your step definitions use synchronous helpers or matcher integrations, you can use the sync facade from `allure-js-commons/sync`.
