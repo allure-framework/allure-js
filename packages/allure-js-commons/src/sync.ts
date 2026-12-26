@@ -6,6 +6,7 @@ export {
   description,
   descriptionHtml,
   displayName,
+  environmentInfo,
   epic,
   expectedResult,
   expectedResultHtml,
@@ -37,6 +38,7 @@ export {
   tms,
 } from "./syncFacade.js";
 export type { SyncStepContext } from "./sdk/runtime/types.js";
+export type { EnvironmentInfo } from "./sdk/types.js";
 export type {
   Attachment,
   AttachmentOptions,

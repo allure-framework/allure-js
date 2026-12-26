@@ -4,6 +4,7 @@ import { type AttachmentOptions, type Label, type Link, type ParameterOptions } 
 import { LabelName, LinkType } from "./model.js";
 import { getGlobalTestRuntimeWithAutoconfig } from "./sdk/runtime/runtime.js";
 import type { StepContext, TestRuntime } from "./sdk/runtime/types.js";
+import type { EnvironmentInfo } from "./sdk/types.js";
 import { isPromise } from "./sdk/utils.js";
 
 export type { StepContext } from "./sdk/runtime/types.js";
@@ -130,6 +131,10 @@ export const metric = (key: string, value: number | string): PromiseLike<void> =
 
 export const globalError = (...args: GlobalErrorArgs) => {
   return callRuntimeMethod("globalError", ...args);
+};
+
+export const environmentInfo = (info: EnvironmentInfo) => {
+  return callRuntimeMethod("environmentInfo", info);
 };
 
 export const attachTrace = (name: string, path: string) => {
