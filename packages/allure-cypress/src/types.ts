@@ -8,6 +8,11 @@ import type {
 import type { ReporterConfig } from "allure-js-commons/sdk/reporter";
 
 export type AllureCypressConfig = ReporterConfig & {
+  /**
+   * If `false`, disables Allure Cypress reporting and turns Allure runtime API calls into no-ops.
+   * Defaults to `true`.
+   */
+  enabled?: boolean;
   videoOnFailOnly?: boolean;
   stepsFromCommands?: Partial<AllureSpecState["config"]["stepsFromCommands"]>;
 };
