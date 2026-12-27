@@ -4,7 +4,7 @@ description: Set up Node.js, install deps
 inputs:
   node-version:
     description: Node.js version
-    default: 26
+    default: "^26.15.1"
   registry-url:
     description: Optional npm registry URL
     default: ""

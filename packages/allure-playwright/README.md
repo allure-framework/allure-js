@@ -103,20 +103,9 @@ export default defineConfig({
 it follows `detail` (`true` by default). Set `reportMatchers: false` to hide assertion steps while
 keeping other details enabled. User-created steps and attachments are reported independently.
 
-To use name-based test selectors instead of source locations, enable the legacy full name format:
-
-```js
-import { defineConfig } from "@playwright/test";
-
-export default defineConfig({
-  reporter: [["allure-playwright", { useLegacyFullName: true }]],
-});
-```
-
-This produces full names in the `file#suite test` format instead of `file:line:column`. Test names must be unique
-within the same suite when this option is enabled.
-
-Spec paths are relative to the project's `testDir` by default. They set the `package` label, `titlePath`, `testCaseId` (and so test history), test-plan names and the default `suite` label. To keep these stable when `testDir` changes, set `fileRoot` to the folder spec paths should be relative to:
+Spec paths are relative to the project's `testDir` by default. They set the `package` label, `titlePath`,
+`testCaseId` (and so test history), test-plan names and the default `suite` label. To keep these stable
+when `testDir` changes, set `fileRoot` to the folder spec paths should be relative to:
 
 ```js
 export default defineConfig({

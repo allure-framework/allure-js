@@ -45,8 +45,10 @@ The packages in this repository are Node.js integrations and are intended to run
 
 This repository is currently validated in CI on:
 
-- Node.js 24 and 26
+- Node.js 24 and Node.js 26 starting at 26.15.1
 - Ubuntu and Windows runners
+
+If you run Allure on Node.js 26.0.0 through 26.15.0, upgrade Node.js to 26.15.1 or later in the 26.x line and restart your test runners to pick up the `JSON.parse()` fix. [Node.js security advisory](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability)
 
 Minimum supported framework versions by package:
 
@@ -61,7 +63,7 @@ Minimum supported framework versions by package:
 - `allure-jasmine`: `jasmine >= 2.7.0`
 - `allure-jest`: `jest`, `jest-circus`, and matching Jest environments `>= 24.8.0`
 - `allure-mocha`: `mocha >= 6.2.0`
-- `allure-node-test`: native Node.js test runner, Node.js >= 26.1.0 for runtime API support
+- `allure-node-test`: native Node.js test runner, use Node.js >= 26.15.1 for runtime API support
 - `allure-playwright`: `@playwright/test >= 1.53.0`
 - `testcafe-reporter-allure`: `testcafe >= 2.5.0`
 - `allure-vitest`: `vitest >= 1.3.0`

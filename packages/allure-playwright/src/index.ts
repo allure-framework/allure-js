@@ -183,7 +183,7 @@ export class AllureReporter implements ReporterV2 {
       parameters: [],
       steps: [],
       testCaseId: md5(metadata.testCaseIdBase),
-      fullName: this.options.useLegacyFullName ? metadata.legacyFullName : metadata.fullName,
+      fullName: metadata.fullName,
       titlePath,
     };
 

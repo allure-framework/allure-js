@@ -24,7 +24,7 @@ Fork, then clone the repo:
 $ git clone git@github.com:your-username/allure-js.git
 ```
 
-Use Node.js 24.11 or newer in the 24.x line, or Node.js 26. Install [Corepack](https://github.com/nodejs/corepack) if it isn't bundled with your Node.js installation, then run `corepack enable` to use the repository's pinned Yarn version.
+Use Node.js 24.x starting at 24.11.0 or Node.js 26.x starting at 26.15.1. Install [Corepack](https://github.com/nodejs/corepack) if it isn't bundled with your Node.js installation, then run `corepack enable` to use the repository's pinned Yarn version.
 
 Then install core dependencies:
 
