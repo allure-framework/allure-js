@@ -1,7 +1,8 @@
 const { ALLURE_SERVICE_TOKEN, ALLURE_SKIP_SERVICE_UPLOAD } = process.env;
 
+const publish = ALLURE_SKIP_SERVICE_UPLOAD !== "true";
 const allureService =
-  ALLURE_SERVICE_TOKEN && ALLURE_SKIP_SERVICE_UPLOAD != "true"
+  ALLURE_SERVICE_TOKEN && publish
     ? {
         accessToken: ALLURE_SERVICE_TOKEN,
         uploadConcurrency: 100,
@@ -14,7 +15,7 @@ export default {
   plugins: {
     awesome: {
       options: {
-        publish: true,
+        publish,
       },
     },
     testops: {
