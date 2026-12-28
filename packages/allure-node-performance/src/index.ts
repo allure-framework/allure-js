@@ -6,6 +6,10 @@ import { getGlobalTestRuntime } from "allure-js-commons/sdk/runtime";
 
 export type StopPerformanceInstrumentation = () => Promise<void>;
 
+export type PerformanceInstrumentation = StopPerformanceInstrumentation & {
+  discard: () => Promise<void>;
+};
+
 let instrumentationActive = false;
 
 const toMetricResult = (entry: PerformanceEntry) => {
@@ -35,36 +39,46 @@ const toMetricResult = (entry: PerformanceEntry) => {
   };
 };
 
-export const instrumentPerformance = (): StopPerformanceInstrumentation => {
+export const instrumentPerformance = (): PerformanceInstrumentation => {
   if (instrumentationActive) {
     throw new Error(
       "Performance instrumentation is already active. Call the previous stop function before starting again.",
     );
   }
 
-  const entries: PerformanceEntry[] = [];
-  let stopped = false;
+  let entries: PerformanceEntry[] | undefined = [];
 
   const observer = new PerformanceObserver((list) => {
-    if (!stopped) {
-      entries.push(...list.getEntries());
+    if (entries) {
+      for (const entry of list.getEntries()) {
+        entries.push(entry);
+      }
     }
   });
 
   observer.observe({ type: "measure" });
   instrumentationActive = true;
 
-  return async () => {
-    if (stopped) {
+  const finish = async (publish: boolean) => {
+    if (!entries) {
       return;
     }
 
-    stopped = true;
-    entries.push(...observer.takeRecords());
-    observer.disconnect();
-    instrumentationActive = false;
+    const batch = entries;
+    entries = undefined;
+    try {
+      if (!publish) {
+        return;
+      }
+      for (const entry of observer.takeRecords()) {
+        batch.push(entry);
+      }
+    } finally {
+      observer.disconnect();
+      instrumentationActive = false;
+    }
 
-    const results = entries.reduce<AllureMetricResult[]>((acc, entry) => {
+    const results = batch.reduce<AllureMetricResult[]>((acc, entry) => {
       const result = toMetricResult(entry);
 
       if (result) {
@@ -78,4 +92,6 @@ export const instrumentPerformance = (): StopPerformanceInstrumentation => {
       await getGlobalTestRuntime().metrics(...results);
     }
   };
+
+  return Object.assign(() => finish(true), { discard: () => finish(false) });
 };

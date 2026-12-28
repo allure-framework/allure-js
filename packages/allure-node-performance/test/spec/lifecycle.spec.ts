@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   disconnect: vi.fn(),
   observe: vi.fn(),
   metrics: vi.fn(),
+  getRuntime: vi.fn(),
   records: [] as unknown[],
   takeRecords: vi.fn(),
 }));
@@ -25,7 +26,7 @@ vi.mock("node:perf_hooks", () => ({
 }));
 
 vi.mock("allure-js-commons/sdk/runtime", () => ({
-  getGlobalTestRuntime: () => ({ metrics: state.metrics }),
+  getGlobalTestRuntime: state.getRuntime,
 }));
 
 import { instrumentPerformance } from "../../src/index.js";
@@ -46,6 +47,7 @@ beforeEach(() => {
   state.disconnect.mockReset();
   state.observe.mockReset();
   state.metrics.mockReset();
+  state.getRuntime.mockReset().mockReturnValue({ metrics: state.metrics });
   state.records = [];
   state.takeRecords.mockReset().mockImplementation(() => state.records.splice(0));
 });
@@ -105,8 +107,10 @@ describe("observer lifecycle", () => {
     const publication = stopFirst();
     const stopSecond = instrumentPerformance();
 
+    await stopFirst.discard();
     await stopFirst();
     expect(() => instrumentPerformance()).toThrow("Performance instrumentation is already active");
+    expect(state.metrics).toHaveBeenCalledTimes(1);
     await stopSecond();
     resolvePublication();
     await publication;
@@ -127,6 +131,35 @@ describe("observer lifecycle", () => {
       expect.objectContaining({ key: "callback" }),
       expect.objectContaining({ key: "pending" }),
     ]);
+  });
+
+  it("discards delivered and pending entries without accessing the runtime", async () => {
+    const stop = instrumentPerformance();
+    state.callback?.({ getEntries: () => [entry({ name: "delivered" })] });
+    state.records.push(entry({ name: "pending" }));
+
+    await Promise.all([stop.discard(), stop()]);
+    await stop.discard();
+
+    expect(state.disconnect).toHaveBeenCalledTimes(1);
+    expect(state.getRuntime).not.toHaveBeenCalled();
+    expect(state.metrics).not.toHaveBeenCalled();
+  });
+
+  it.each(["delivered", "pending"])("can discard a large batch of %s entries", async (delivery) => {
+    const stop = instrumentPerformance();
+    const batch = new Array<ReturnType<typeof entry>>(165_000).fill(entry());
+
+    if (delivery === "delivered") {
+      state.callback?.({ getEntries: () => batch });
+    } else {
+      state.records = batch;
+    }
+
+    await stop.discard();
+
+    expect(state.getRuntime).not.toHaveBeenCalled();
+    await instrumentPerformance().discard();
   });
 
   it("filters invalid entries and calculated timestamps", async () => {
