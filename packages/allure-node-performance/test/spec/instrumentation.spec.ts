@@ -76,6 +76,21 @@ describe("instrumentPerformance", () => {
     expect(metricsMock.mock.calls[0]).toEqual([expect.objectContaining({ key: "one" })]);
   });
 
+  it("keeps the next session independent of a discarded session", async () => {
+    const first = instrumentPerformance();
+    performance.measure("discarded", { start: 1, duration: 2 });
+    const discarded = first.discard();
+    const second = instrumentPerformance();
+
+    await discarded;
+    await first();
+    await first.discard();
+    performance.measure("kept", { start: 3, duration: 4 });
+    await second();
+
+    expect(metricsMock.mock.calls).toEqual([[expect.objectContaining({ key: "kept", value: 4 })]]);
+  });
+
   it("does not retry a failed publication", async () => {
     const publicationError = new Error("publication failed");
     metricsMock.mockRejectedValueOnce(publicationError);
@@ -84,6 +99,7 @@ describe("instrumentPerformance", () => {
     performance.measure("one", { start: 1, duration: 2 });
 
     await expect(stop()).rejects.toBe(publicationError);
+    await expect(stop.discard()).resolves.toBeUndefined();
     await expect(stop()).resolves.toBeUndefined();
     expect(metricsMock).toHaveBeenCalledTimes(1);
   });
