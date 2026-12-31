@@ -27,7 +27,11 @@ try {
 }
 ```
 
-Instrumentation starts only when `instrumentPerformance()` is called. The returned asynchronous function stops observation and publishes all valid measures in one batch through the configured global Allure runtime.
+Instrumentation starts only when `instrumentPerformance()` is called. The returned asynchronous function stops observation and publishes valid measures through the configured global Allure runtime.
+
+To stay within the JavaScript argument limit, `stop()` sends large sessions in ordered batches. It waits for each `runtime.metrics()` call to finish before sending the next batch. If a call throws or rejects, `stop()` rejects with that error and sends no further batches. The runtime may already have accepted earlier batches.
+
+Reporters may write the measurements to multiple `-metric.json` files after `stop()` has finished.
 
 If you can only validate the workload after measuring it, call `stop.discard()` to end the session without sending any metrics. For example, a benchmark may process fewer items than expected:
 

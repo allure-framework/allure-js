@@ -10,6 +10,9 @@ export type PerformanceInstrumentation = StopPerformanceInstrumentation & {
   discard: () => Promise<void>;
 };
 
+// Limit the argument count in metrics(...results) and in report readers that spread an entire file into one call.
+const METRICS_BATCH_SIZE = 16_384;
+
 let instrumentationActive = false;
 
 const toMetricResult = (entry: PerformanceEntry) => {
@@ -88,8 +91,14 @@ export const instrumentPerformance = (): PerformanceInstrumentation => {
       return acc;
     }, []);
 
-    if (results.length > 0) {
-      await getGlobalTestRuntime().metrics(...results);
+    if (results.length === 0) {
+      return;
+    }
+
+    const runtime = getGlobalTestRuntime();
+
+    for (let offset = 0; offset < results.length; offset += METRICS_BATCH_SIZE) {
+      await runtime.metrics(...results.slice(offset, offset + METRICS_BATCH_SIZE));
     }
   };
 
