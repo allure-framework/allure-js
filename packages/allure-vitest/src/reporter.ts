@@ -27,6 +27,7 @@ import { commands as allureBrowserCommands } from "./browser/index.js";
 import { takeGlobalRuntimeMessages } from "./globalMessages.js";
 import { isMatcherMessage } from "./matcherMessages.js";
 import { getTestMetadata } from "./utils.js";
+import { warnOnPackageVersionMismatch } from "./versionCheck.js";
 import type { AllureVitestAttempt, TaskResultLike, VitestArtifact } from "./vitest-artifacts.js";
 
 const localRequire = createRequire(import.meta.url);
@@ -66,6 +67,7 @@ export default class AllureVitestReporter implements Reporter {
   }
 
   onInit(vitest: Vitest) {
+    warnOnPackageVersionMismatch();
     this.registerSetupFile(vitest);
     this.enableConcurrencySupport(vitest);
 
