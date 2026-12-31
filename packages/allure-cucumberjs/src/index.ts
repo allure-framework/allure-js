@@ -6,6 +6,8 @@ import { AllureCucumberWorld } from "./legacy.js";
 import { AllureCucumberTestRuntime } from "./runtime.js";
 import { getPosixPathRelativeToProjectRoot } from "./utils.js";
 
+setGlobalTestRuntime(new AllureCucumberTestRuntime());
+
 BeforeAll(() => {
   setGlobalTestRuntime(new AllureCucumberTestRuntime());
 });
