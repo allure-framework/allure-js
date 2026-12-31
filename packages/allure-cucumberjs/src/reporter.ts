@@ -271,7 +271,7 @@ export default class AllureCucumberReporter extends Formatter {
     }
   }
 
-  private parseTagsLabels(tags: readonly Tag[]): Label[] {
+  private parseTagsLabels(tags: readonly (Tag | PickleTag)[]): Label[] {
     const labels: Label[] = [];
 
     if (this.labelsConfigs.length === 0) {
@@ -304,7 +304,7 @@ export default class AllureCucumberReporter extends Formatter {
       }));
   }
 
-  private parseTagsLinks(tags: readonly Tag[]): Link[] {
+  private parseTagsLinks(tags: readonly (Tag | PickleTag)[]): Link[] {
     const tagKeyRe = /^@\S+=/;
     const links: Link[] = [];
 
@@ -439,8 +439,17 @@ export default class AllureCucumberReporter extends Formatter {
       .slice(0, -1)
       .concat([doc?.feature?.name].filter(Boolean) as string[]);
     result.titlePath = projectName ? [projectName, ...titlePath] : titlePath;
-    result.labels!.push(...featureLabels, ...scenarioLabels, ...pickleLabels);
-    result.links!.push(...featureLinks, ...scenarioLinks);
+    // Cucumber pickles also inherit tags from Rules and the applicable Examples block.
+    // Configured metadata tags are excluded from the generic tag labels.
+    const alreadyParsedTagIds = new Set(
+      [...(doc?.feature?.tags || []), ...(scenario?.tags || [])].map((tag) => tag.id),
+    );
+    const inheritedTags = (pickle.tags || []).filter((tag) => !alreadyParsedTagIds.has(tag.astNodeId));
+    const inheritedLabels = this.parseTagsLabels(inheritedTags);
+    const inheritedLinks = this.parseTagsLinks(inheritedTags);
+
+    result.labels!.push(...featureLabels, ...scenarioLabels, ...inheritedLabels, ...pickleLabels);
+    result.links!.push(...featureLinks, ...scenarioLinks, ...inheritedLinks);
 
     const scopeUuid = this.allureRuntime.startScope();
 
