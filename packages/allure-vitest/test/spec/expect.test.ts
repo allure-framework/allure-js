@@ -110,6 +110,31 @@ describe("expect", () => {
       ]);
     });
 
+    it("should format callable proxies whose name is not a string", async () => {
+      const { tests } = await runVitestInlineTest({
+        "vitest.config.ts": configFileAccessor,
+        "sample.test.ts": `
+    import { test, expect } from "vitest";
+
+    test("pass test", () => {
+      // Like Angular signal forms' FieldTree: a callable proxy that returns a nested object for every property
+      const field = new Proxy(() => {}, { get: () => Object.create(null) });
+
+      expect(field).toBe(field);
+      expect({ field }).toEqual({ field });
+    });
+
+  `,
+      });
+
+      expect(tests).toHaveLength(1);
+      expect(tests[0].status).toBe("passed");
+      expect(tests[0].steps.map((s) => s.name)).toEqual([
+        "expect([Function]).toBe([Function])",
+        'expect({"field":"[Function]"}).toEqual({"field":"[Function]"})',
+      ]);
+    });
+
     it("should add actual and expected values when using expect", async () => {
       const { tests } = await runVitestInlineTest({
         "vitest.config.ts": configFileAccessor,
