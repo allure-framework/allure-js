@@ -222,6 +222,16 @@ This approach lets framework callbacks manage test lifecycle state while user co
 - `MessageTestRuntime` and `MessageHolderTestRuntime`: ready-made runtime message implementations for adapters
 - `createTestResult()`, `createStepResult()`, `createFixtureResult()`, `createTestResultContainer()`: factories for manual result construction
 
+## Skip the disk flush
+
+`FileSystemWriter` flushes every file to the disk before publishing it, so the results survive a power loss or an OS crash. On large suites this flush takes most of the writing time. Set `ALLURE_FSYNC=false` to skip it:
+
+```bash
+ALLURE_FSYNC=false npx vitest run
+```
+
+The files are still published atomically. What you lose is durability: a power loss, an OS crash or a disk error (a full disk, for example) can leave the recent results lost or incomplete, and the test run still passes.
+
 ## Labels from environment variables
 
 Allure allows you to apply labels to every test through environment variables. Use the `ALLURE_LABEL_<labelName>=<labelValue>` format.
