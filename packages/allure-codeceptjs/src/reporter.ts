@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { basename } from "node:path";
 
 import { ContentType, LabelName, Stage, Status, type StepResult } from "allure-js-commons";
@@ -315,7 +316,8 @@ export class AllureCodeceptJsReporter extends AllureMochaReporter {
   protected writeScreenshotAttachment(currentTest: string, test?: CodeceptTestWithArtifacts) {
     const screenshotPath = getScreenshotArtifactPath(test);
 
-    if (!screenshotPath) {
+    // a helper without a page, e.g. when the browser did not start, saves no screenshot
+    if (!screenshotPath || !existsSync(screenshotPath)) {
       return;
     }
 
