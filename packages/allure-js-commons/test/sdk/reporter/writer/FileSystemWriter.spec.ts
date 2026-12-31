@@ -18,7 +18,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContentType, Stage, Status, type TestResult, type TestResultContainer } from "../../../../src/model.js";
 import { ReporterRuntime } from "../../../../src/sdk/reporter/ReporterRuntime.js";
 import type { ReporterRuntimeConfig } from "../../../../src/sdk/reporter/types.js";
-import { createDefaultWriter } from "../../../../src/sdk/reporter/utils.js";
 import { FileSystemWriter } from "../../../../src/sdk/reporter/writer/FileSystemWriter.js";
 
 vi.mock("node:fs", async (importOriginal) => {
@@ -95,12 +94,11 @@ describe("FileSystemWriter", () => {
     expectNoTmpFiles(allureResults);
   });
 
-  it("disables the flush in the default writer when ALLURE_FSYNC is false", () => {
-    vi.stubEnv("ALLURE_TEST_MODE", "");
+  it("disables the flush when ALLURE_FSYNC is false", () => {
     vi.stubEnv("ALLURE_FSYNC", "false");
     const tmp = mkdtempSync(path.join(os.tmpdir(), "foo-"));
     const allureResults = path.join(tmp, "allure-results");
-    const writer = createDefaultWriter({ resultsDir: allureResults });
+    const writer = new FileSystemWriter({ resultsDir: allureResults });
     const result = createTestResult("result-uuid");
 
     writer.writeResult(result);
@@ -110,12 +108,28 @@ describe("FileSystemWriter", () => {
     expectNoTmpFiles(allureResults);
   });
 
-  it("keeps the flush in the default writer when ALLURE_FSYNC is not false", () => {
-    vi.stubEnv("ALLURE_TEST_MODE", "");
-    vi.stubEnv("ALLURE_FSYNC", "true");
+  it("keeps the flush when ALLURE_FSYNC is not set", () => {
+    vi.stubEnv("ALLURE_FSYNC", undefined);
     const tmp = mkdtempSync(path.join(os.tmpdir(), "foo-"));
     const allureResults = path.join(tmp, "allure-results");
-    const writer = createDefaultWriter({ resultsDir: allureResults });
+    const writer = new FileSystemWriter({ resultsDir: allureResults });
+    const result = createTestResult("result-uuid");
+
+    writer.writeResult(result);
+
+    expect(JSON.parse(readFileSync(path.join(allureResults, "result-uuid-result.json"), "utf-8"))).toEqual(result);
+    expect(fsyncSync).toHaveBeenCalledTimes(1);
+    expectNoTmpFiles(allureResults);
+  });
+
+  it("prefers the fsync option over ALLURE_FSYNC", () => {
+    vi.stubEnv("ALLURE_FSYNC", "false");
+    const tmp = mkdtempSync(path.join(os.tmpdir(), "foo-"));
+    const allureResults = path.join(tmp, "allure-results");
+    const writer = new FileSystemWriter({
+      resultsDir: allureResults,
+      fsync: true,
+    });
     const result = createTestResult("result-uuid");
 
     writer.writeResult(result);

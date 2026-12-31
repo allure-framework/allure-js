@@ -230,7 +230,7 @@ This approach lets framework callbacks manage test lifecycle state while user co
 ALLURE_FSYNC=false npx vitest run
 ```
 
-The files are still published atomically, and the report is complete once the test process exits. Only a power loss or an OS crash during the run can lose the recent results.
+The files are still published atomically. What you lose is durability: a power loss, an OS crash or a disk error (a full disk, for example) can leave the recent results lost or incomplete, and the test run still passes.
 
 ## Labels from environment variables
 

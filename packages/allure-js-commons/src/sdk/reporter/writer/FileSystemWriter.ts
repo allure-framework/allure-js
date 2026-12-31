@@ -109,17 +109,16 @@ export type FileSystemWriterConfig = {
    * survive a power loss or an OS crash. Disable it to speed up writing on large suites:
    * the files are still published atomically, but the OS may lose the recent ones.
    *
-   * @default true
+   * @default false when ALLURE_FSYNC is "false", true otherwise
    */
   fsync?: boolean;
 };
 
 export class FileSystemWriter implements Writer {
-  private readonly fsync: boolean;
+  constructor(private config: FileSystemWriterConfig) {}
 
-  // The well-known writers can be created without arguments (see resolveWriter).
-  constructor(private config: FileSystemWriterConfig = {} as FileSystemWriterConfig) {
-    this.fsync = config.fsync ?? true;
+  private get fsync(): boolean {
+    return this.config.fsync ?? process.env.ALLURE_FSYNC !== "false";
   }
 
   writeAttachment(distFileName: string, content: Buffer): void {
