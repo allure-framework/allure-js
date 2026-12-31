@@ -103,6 +103,20 @@ export default defineConfig({
 it follows `detail` (`true` by default). Set `reportMatchers: false` to hide assertion steps while
 keeping other details enabled. User-created steps and attachments are reported independently.
 
+Spec paths are relative to the project's `testDir` by default. They set the `package` label, `titlePath`,
+`testCaseId` (and so test history), test-plan names and the default `suite` label. To keep these stable
+when `testDir` changes, set `fileRoot` to the folder spec paths should be relative to:
+
+```js
+export default defineConfig({
+  testDir: "../..",
+  reporter: [["allure-playwright", { fileRoot: "./src" }]],
+  projects: [{ name: "e2e", testMatch: path.join(__dirname, "src/**/*.spec.ts") }],
+});
+```
+
+A relative `fileRoot` resolves against the Playwright config's folder. An absolute path is used as is.
+
 ### View the report
 
 Use Allure Report 2:
