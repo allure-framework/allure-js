@@ -8,6 +8,7 @@ import type {
   ParameterOptions,
   Status,
 } from "../../model.js";
+import type { EnvironmentInfo } from "../types.js";
 
 export interface StepContext {
   displayName: (name: string) => void | PromiseLike<void>;
@@ -53,6 +54,8 @@ export interface SyncTestRuntime {
   globalAttachmentFromPath: (name: string, path: string, options: Omit<AttachmentOptions, "encoding">) => void;
 
   globalError: (...args: GlobalErrorArgs) => void;
+
+  environmentInfo: (info: EnvironmentInfo) => void;
 
   attachmentFromPath: (name: string, path: string, options: Omit<AttachmentOptions, "encoding">) => void;
 
@@ -107,6 +110,8 @@ export interface TestRuntime {
   globalError: (...args: GlobalErrorArgs) => PromiseLike<void>;
 
   metrics: (...results: AllureMetricResult[]) => PromiseLike<void>;
+
+  environmentInfo: (info: EnvironmentInfo) => PromiseLike<void>;
 
   attachmentFromPath: (name: string, path: string, options: Omit<AttachmentOptions, "encoding">) => PromiseLike<void>;
 

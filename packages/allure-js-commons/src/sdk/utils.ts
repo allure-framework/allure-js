@@ -10,6 +10,7 @@ import type {
 } from "../model.js";
 import { LabelName, Status } from "../model.js";
 import type {
+  RuntimeEnvironmentInfoMessage,
   RuntimeGlobalAttachmentContentMessage,
   RuntimeGlobalAttachmentPathMessage,
   RuntimeGlobalErrorMessage,
@@ -294,12 +295,14 @@ export const isGlobalRuntimeMessage = (
   | RuntimeGlobalAttachmentContentMessage
   | RuntimeGlobalAttachmentPathMessage
   | RuntimeGlobalErrorMessage
-  | RuntimeMetricResultMessage => {
+  | RuntimeMetricResultMessage
+  | RuntimeEnvironmentInfoMessage => {
   return (
     message.type === "global_attachment_content" ||
     message.type === "global_attachment_path" ||
     message.type === "global_error" ||
-    message.type === "metric_result"
+    message.type === "metric_result" ||
+    message.type === "environment_info"
   );
 };
 

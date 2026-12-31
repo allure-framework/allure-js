@@ -17,6 +17,7 @@ import type {
   EnvironmentInfo,
   RuntimeAttachmentContentMessage,
   RuntimeAttachmentPathMessage,
+  RuntimeEnvironmentInfoMessage,
   RuntimeGlobalAttachmentContentMessage,
   RuntimeGlobalAttachmentPathMessage,
   RuntimeGlobalErrorMessage,
@@ -627,6 +628,9 @@ export class ReporterRuntime {
         case "metric_result":
           this.#handleMetricResultMessage(message.data);
           return;
+        case "environment_info":
+          this.#handleEnvironmentInfoMessage(message.data);
+          return;
         default:
           // eslint-disable-next-line no-console
           console.error(`could not apply runtime messages: unknown message ${JSON.stringify(message)}`);
@@ -649,6 +653,9 @@ export class ReporterRuntime {
           break;
         case "metric_result":
           this.#handleMetricResultMessage(message.data);
+          break;
+        case "environment_info":
+          this.#handleEnvironmentInfoMessage(message.data);
           break;
         default:
           break;
@@ -877,6 +884,13 @@ export class ReporterRuntime {
 
   #handleMetricResultMessage = (results: RuntimeMetricResultMessage["data"]) => {
     this.writer.writeMetricResults?.(`${randomUuid()}-metric.json`, results);
+  };
+
+  #handleEnvironmentInfoMessage = (info: RuntimeEnvironmentInfoMessage["data"]) => {
+    this.environmentInfo = {
+      ...this.environmentInfo,
+      ...info,
+    };
   };
 
   #findParent = (

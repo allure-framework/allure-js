@@ -11,6 +11,7 @@ export type {
   RuntimeGlobalAttachmentPathMessage,
   RuntimeGlobalErrorMessage,
   RuntimeMetricResultMessage,
+  RuntimeEnvironmentInfoMessage,
   RuntimeStartStepMessage,
   RuntimeStepMetadataMessage,
   RuntimeStopStepMessage,

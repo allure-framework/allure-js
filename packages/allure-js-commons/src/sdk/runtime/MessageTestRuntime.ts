@@ -11,7 +11,7 @@ import {
   type ParameterOptions,
   Status,
 } from "../../model.js";
-import type { RuntimeMessage } from "../types.js";
+import type { EnvironmentInfo, RuntimeMessage } from "../types.js";
 import { getGlobalErrorDetails, getMessageAndTraceFromError, getStatusFromError, isPromise } from "../utils.js";
 import { noopSyncRuntime, SYNC_STEP_PURE_FUNCTION_ERROR } from "./NoopTestRuntime.js";
 import type { SyncTestRuntime, TestRuntime } from "./types.js";
@@ -218,6 +218,13 @@ export abstract class BaseMessageTestRuntime implements TestRuntime {
     });
   }
 
+  async environmentInfo(info: EnvironmentInfo) {
+    await this.sendMessage({
+      type: "environment_info",
+      data: info,
+    });
+  }
+
   async logStep(name: string, status: Status = Status.PASSED, error?: Error) {
     const timestamp = Date.now();
     await this.sendMessage({
@@ -410,6 +417,11 @@ export abstract class BaseMessageTestRuntime implements TestRuntime {
         sendMessageSync({
           type: "global_error",
           data: getGlobalErrorDetails(...args),
+        }),
+      environmentInfo: (info) =>
+        sendMessageSync({
+          type: "environment_info",
+          data: info,
         }),
       attachmentFromPath: (name, path, options) =>
         sendMessageSync({

@@ -71,6 +71,7 @@ The package root exports the API used directly inside tests:
 - descriptions and identifiers: `description`, `descriptionHtml`, `displayName`, `historyId`, `testCaseId`
 - execution details: `parameter`, `step`, `logStep`
 - numeric measurements: `metric`
+- environment metadata: `environmentInfo`
 - attachments: `attachment`, `attachmentPath`, `globalAttachment`, `globalAttachmentPath`
 
 These helpers delegate to the active test runtime, which integrations register with `setGlobalTestRuntime()`.
@@ -93,6 +94,17 @@ In Cypress, call `metric` inside a test or hook after the runner starts.
 
 ```ts
 await allure.metric("application.build.size", bundleSizeInBytes);
+```
+
+## Set environment info at runtime
+
+Use `environmentInfo(info)` to add or override key-value pairs written to `environment.properties` during test execution. Values are merged with any static `environmentInfo` configured in your adapter.
+
+```ts
+await allure.environmentInfo({
+  service_version: "2.4.1",
+  target_env: "staging",
+});
 ```
 
 ## Basic usage in tests

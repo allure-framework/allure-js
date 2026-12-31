@@ -5,7 +5,7 @@ import type { EnvironmentContext, JestEnvironment, JestEnvironmentConfig } from 
 import type { Circus } from "@jest/types";
 import * as allure from "allure-js-commons";
 import { Stage, Status, type StatusDetails, type TestResult } from "allure-js-commons";
-import { type RuntimeMessage, type TestPlanV1, serialize } from "allure-js-commons/sdk";
+import { type EnvironmentInfo, type RuntimeMessage, type TestPlanV1, serialize } from "allure-js-commons/sdk";
 import {
   extractMetadataFromString,
   getMessageAndTraceFromError,
@@ -46,6 +46,8 @@ type TestContext = {
   fixtureUuid?: string;
 };
 
+const workerDynamicEnvironmentInfo = new Map<string, EnvironmentInfo>();
+
 const createJestEnvironment = <T extends JestEnvironmentConstructor>(Base: T): T => {
   // @ts-expect-error (ts(2545)) Incorrect assumption about a mixin class: https://github.com/microsoft/TypeScript/issues/37142
   return class extends Base {
@@ -60,6 +62,7 @@ const createJestEnvironment = <T extends JestEnvironmentConstructor>(Base: T): T
     };
 
     #testContexts = new Map<object, TestContext>();
+    #resultsDirKey = "";
 
     // config is AllureJestConfig in Jest v28 or greater. In older versions
     // it's AllureJestProjectConfig. See https://github.com/jestjs/jest/pull/12461
@@ -95,10 +98,21 @@ const createJestEnvironment = <T extends JestEnvironmentConstructor>(Base: T): T
       }) as JestEventHandler;
 
       const projectConfig = "projectConfig" in config ? config.projectConfig : config;
-      const { resultsDir, ...restConfig } = projectConfig?.testEnvironmentOptions || {};
+      const { resultsDir, environmentInfo, ...restConfig } = projectConfig?.testEnvironmentOptions || {};
+      const resultsDirKey = resultsDir ?? "";
+      const dynamicEnvironmentInfo = workerDynamicEnvironmentInfo.get(resultsDirKey);
+      const mergedEnvironmentInfo =
+        environmentInfo || dynamicEnvironmentInfo
+          ? {
+              ...environmentInfo,
+              ...dynamicEnvironmentInfo,
+            }
+          : undefined;
 
+      this.#resultsDirKey = resultsDirKey;
       this.runtime = new ReporterRuntime({
         ...restConfig,
+        environmentInfo: mergedEnvironmentInfo,
         writer: createDefaultWriter({ resultsDir }),
       });
       this.testPath = relative(projectConfig.rootDir, context.testPath);
@@ -122,6 +136,13 @@ const createJestEnvironment = <T extends JestEnvironmentConstructor>(Base: T): T
     }
 
     handleAllureRuntimeMessage(message: RuntimeMessage) {
+      if (message.type === "environment_info") {
+        workerDynamicEnvironmentInfo.set(this.#resultsDirKey, {
+          ...workerDynamicEnvironmentInfo.get(this.#resultsDirKey),
+          ...message.data,
+        });
+      }
+
       const getIdentity: (() => object | undefined) | undefined = this.global.expect?.getState().currentTestIdentity;
       const identity = getIdentity?.();
       const context = getIdentity

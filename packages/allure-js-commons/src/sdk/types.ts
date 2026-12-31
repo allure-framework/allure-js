@@ -104,6 +104,10 @@ export type RuntimeMetricResultMessage = RuntimeMessageBase<"metric_result"> & {
   data: AllureMetricResult[];
 };
 
+export type RuntimeEnvironmentInfoMessage = RuntimeMessageBase<"environment_info"> & {
+  data: EnvironmentInfo;
+};
+
 export type RuntimeMessage =
   | RuntimeMetadataMessage
   | RuntimeStartStepMessage
@@ -114,7 +118,8 @@ export type RuntimeMessage =
   | RuntimeGlobalAttachmentContentMessage
   | RuntimeGlobalAttachmentPathMessage
   | RuntimeGlobalErrorMessage
-  | RuntimeMetricResultMessage;
+  | RuntimeMetricResultMessage
+  | RuntimeEnvironmentInfoMessage;
 
 export interface TestPlanV1Test {
   id?: string | number;

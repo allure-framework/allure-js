@@ -62,6 +62,39 @@ describe("ReporterRuntime", () => {
     ).not.toThrow();
   });
 
+  it("should merge environment info from global runtime messages with static config", () => {
+    const writer = mockWriter();
+    const runtime = new ReporterRuntime({
+      writer,
+      environmentInfo: { staticKey: "static", sharedKey: "initial" },
+    });
+
+    runtime.applyGlobalRuntimeMessages([
+      { type: "environment_info", data: { sharedKey: "override", dynamicKey: "dynamic" } },
+    ]);
+    runtime.writeEnvironmentInfo();
+
+    expect(writer.writeEnvironmentInfo).toHaveBeenCalledWith({
+      staticKey: "static",
+      sharedKey: "override",
+      dynamicKey: "dynamic",
+    });
+  });
+
+  it("should merge environment info from scoped runtime messages even without static config", () => {
+    const writer = mockWriter();
+    const runtime = new ReporterRuntime({ writer });
+
+    runtime.applyRuntimeMessages("test-uuid", [{ type: "environment_info", data: { first: "1" } }]);
+    runtime.applyRuntimeMessages("test-uuid", [{ type: "environment_info", data: { second: "2", first: "updated" } }]);
+    runtime.writeEnvironmentInfo();
+
+    expect(writer.writeEnvironmentInfo).toHaveBeenCalledWith({
+      first: "updated",
+      second: "2",
+    });
+  });
+
   it("should set test stop from duration", () => {
     const writer = mockWriter();
     const runtime = new ReporterRuntime({ writer });

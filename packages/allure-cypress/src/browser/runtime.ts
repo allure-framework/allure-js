@@ -1,6 +1,7 @@
 import type {
   AllureMetricResult,
   AttachmentOptions,
+  EnvironmentInfo,
   GlobalErrorArgs,
   Label,
   Link,
@@ -227,6 +228,13 @@ class AllureCypressTestRuntime implements TestRuntime {
     return this.#enqueueMessageAsync({
       type: "metric_result",
       data: results,
+    });
+  }
+
+  environmentInfo(info: EnvironmentInfo) {
+    return this.#enqueueMessageAsync({
+      type: "environment_info",
+      data: info,
     });
   }
 
@@ -530,6 +538,11 @@ class AllureCypressTestRuntime implements TestRuntime {
         enqueueRuntimeMessage({
           type: "global_error",
           data: getGlobalErrorDetails(...args),
+        }),
+      environmentInfo: (info) =>
+        enqueueRuntimeMessage({
+          type: "environment_info",
+          data: info,
         }),
       logStep: (name, status = Status.PASSED, error) => {
         startAllureApiStep(name);

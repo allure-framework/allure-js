@@ -6,6 +6,7 @@ export {
   description,
   descriptionHtml,
   displayName,
+  environmentInfo,
   epic,
   expectedResult,
   expectedResultHtml,
@@ -38,6 +39,7 @@ export {
   tms,
 } from "./facade.js";
 export type { StepContext } from "./sdk/runtime/types.js";
+export type { EnvironmentInfo } from "./sdk/types.js";
 export type {
   HttpExchange,
   HttpExchangeBody,

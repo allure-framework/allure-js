@@ -10,6 +10,7 @@ import type {
 import { type ContentType, LabelName, LinkType } from "./model.js";
 import { getGlobalSyncTestRuntimeWithAutoconfig } from "./sdk/runtime/runtime.js";
 import type { SyncStepContext, SyncTestRuntime } from "./sdk/runtime/types.js";
+import type { EnvironmentInfo } from "./sdk/types.js";
 
 const callRuntimeMethod = <
   T extends keyof SyncTestRuntime,
@@ -110,6 +111,10 @@ export const globalAttachmentPath = (
 
 export const globalError = (...args: GlobalErrorArgs) => {
   return callRuntimeMethod("globalError", ...args);
+};
+
+export const environmentInfo = (info: EnvironmentInfo) => {
+  return callRuntimeMethod("environmentInfo", info);
 };
 
 export const attachTrace = (name: string, path: string) => {

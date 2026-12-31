@@ -19,6 +19,7 @@ const mockSyncRuntime = (): Mocked<SyncTestRuntime> => {
     description: vi.fn(),
     descriptionHtml: vi.fn(),
     displayName: vi.fn(),
+    environmentInfo: vi.fn(),
     expectedResult: vi.fn(),
     expectedResultHtml: vi.fn(),
     globalAttachment: vi.fn(),
@@ -47,6 +48,7 @@ const mockRuntime = (): Mocked<TestRuntime> & { sync: Mocked<SyncTestRuntime> } 
     description: vi.fn().mockResolvedValue(undefined),
     descriptionHtml: vi.fn().mockResolvedValue(undefined),
     displayName: vi.fn().mockResolvedValue(undefined),
+    environmentInfo: vi.fn().mockResolvedValue(undefined),
     expectedResult: vi.fn().mockResolvedValue(undefined),
     expectedResultHtml: vi.fn().mockResolvedValue(undefined),
     globalAttachment: vi.fn().mockResolvedValue(undefined),
@@ -103,6 +105,7 @@ describe("sync facade", () => {
     allureSync.globalAttachment("setup.log", "content", "text/plain");
     allureSync.globalAttachmentPath("trace", "/tmp/trace.zip", "application/zip");
     allureSync.globalError({ message: "boom", trace: "stack" });
+    allureSync.environmentInfo({ service: "api", version: "1.2.3" });
 
     expect(runtime.messages()).toEqual(
       expect.arrayContaining([
@@ -197,6 +200,13 @@ describe("sync facade", () => {
             message: "boom",
             trace: "stack",
             status: Status.BROKEN,
+          },
+        },
+        {
+          type: "environment_info",
+          data: {
+            service: "api",
+            version: "1.2.3",
           },
         },
       ]),
