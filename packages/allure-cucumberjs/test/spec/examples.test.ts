@@ -109,16 +109,12 @@ it("should handle multiple examples tables", async () => {
           value: "3",
         },
       ]),
-      attachments: expect.arrayContaining([
-        expect.objectContaining({
-          name: "Examples",
-          type: ContentType.CSV,
-        }),
+      attachments: [
         expect.objectContaining({
           name: "Examples: default set",
           type: ContentType.CSV,
         }),
-      ]),
+      ],
       steps: expect.arrayContaining([
         expect.objectContaining({
           name: "Given The sum of the numbers 1 and 2 must be equal to 3",
@@ -129,16 +125,12 @@ it("should handle multiple examples tables", async () => {
   expect(tests).toContainEqual(
     expect.objectContaining({
       name: "Allure Tests",
-      attachments: expect.arrayContaining([
-        expect.objectContaining({
-          name: "Examples",
-          type: ContentType.CSV,
-        }),
+      attachments: [
         expect.objectContaining({
           name: "Examples: default set",
           type: ContentType.CSV,
         }),
-      ]),
+      ],
       parameters: expect.arrayContaining([
         {
           name: "a",
@@ -163,16 +155,12 @@ it("should handle multiple examples tables", async () => {
   expect(tests).toContainEqual(
     expect.objectContaining({
       name: "Allure Tests",
-      attachments: expect.arrayContaining([
+      attachments: [
         expect.objectContaining({
           name: "Examples",
           type: ContentType.CSV,
         }),
-        expect.objectContaining({
-          name: "Examples: default set",
-          type: ContentType.CSV,
-        }),
-      ]),
+      ],
       parameters: expect.arrayContaining([
         {
           name: "a",
@@ -194,7 +182,19 @@ it("should handle multiple examples tables", async () => {
       ]),
     }),
   );
-  expect(Object.keys(attachments as object)).toHaveLength(6);
+  expect(Object.keys(attachments as object)).toHaveLength(3);
+
+  const examplesCsvByA = Object.fromEntries(
+    tests.map((test) => [
+      test.parameters.find((parameter) => parameter.name === "a")?.value,
+      Buffer.from(attachments[test.attachments[0].source] as string, "base64").toString("utf8"),
+    ]),
+  );
+  expect(examplesCsvByA).toEqual({
+    "1": "a,b,c\n1,2,3\n2,2,4\n",
+    "2": "a,b,c\n1,2,3\n2,2,4\n",
+    "3": "a,b,c\n3,10,13\n",
+  });
 });
 
 it("should create same test case id for scenario outline tests with template name", async () => {
