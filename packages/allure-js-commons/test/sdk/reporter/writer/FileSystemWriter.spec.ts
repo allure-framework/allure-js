@@ -13,11 +13,12 @@ import {
 import * as os from "node:os";
 import path from "node:path";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ContentType, Stage, Status, type TestResult, type TestResultContainer } from "../../../../src/model.js";
 import { ReporterRuntime } from "../../../../src/sdk/reporter/ReporterRuntime.js";
 import type { ReporterRuntimeConfig } from "../../../../src/sdk/reporter/types.js";
+import { createDefaultWriter } from "../../../../src/sdk/reporter/utils.js";
 import { FileSystemWriter } from "../../../../src/sdk/reporter/writer/FileSystemWriter.js";
 
 vi.mock("node:fs", async (importOriginal) => {
@@ -64,6 +65,64 @@ describe("FileSystemWriter", () => {
     vi.mocked(fsyncSync).mockClear();
     vi.mocked(renameSync).mockClear();
     vi.mocked(rmSync).mockClear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("publishes files atomically without flushing when fsync is disabled", () => {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), "foo-"));
+    const allureResults = path.join(tmp, "allure-results");
+    const writer = new FileSystemWriter({
+      resultsDir: allureResults,
+      fsync: false,
+    });
+    const result = createTestResult("result-uuid");
+    const from = path.join(tmp, "source-attachment.txt");
+
+    writeFileSync(from, "from path", "utf8");
+
+    writer.writeResult(result);
+    writer.writeAttachment("buffer-attachment.txt", Buffer.from("from buffer", "utf8"));
+    writer.writeAttachmentFromPath("copied-attachment.txt", from);
+
+    expect(JSON.parse(readFileSync(path.join(allureResults, "result-uuid-result.json"), "utf-8"))).toEqual(result);
+    expect(readFileSync(path.join(allureResults, "buffer-attachment.txt"), "utf-8")).toBe("from buffer");
+    expect(readFileSync(path.join(allureResults, "copied-attachment.txt"), "utf-8")).toBe("from path");
+    expect(fsyncSync).not.toHaveBeenCalled();
+    expect(renameSync).toHaveBeenCalledTimes(3);
+    expectNoTmpFiles(allureResults);
+  });
+
+  it("disables the flush in the default writer when ALLURE_FSYNC is false", () => {
+    vi.stubEnv("ALLURE_TEST_MODE", "");
+    vi.stubEnv("ALLURE_FSYNC", "false");
+    const tmp = mkdtempSync(path.join(os.tmpdir(), "foo-"));
+    const allureResults = path.join(tmp, "allure-results");
+    const writer = createDefaultWriter({ resultsDir: allureResults });
+    const result = createTestResult("result-uuid");
+
+    writer.writeResult(result);
+
+    expect(JSON.parse(readFileSync(path.join(allureResults, "result-uuid-result.json"), "utf-8"))).toEqual(result);
+    expect(fsyncSync).not.toHaveBeenCalled();
+    expectNoTmpFiles(allureResults);
+  });
+
+  it("keeps the flush in the default writer when ALLURE_FSYNC is not false", () => {
+    vi.stubEnv("ALLURE_TEST_MODE", "");
+    vi.stubEnv("ALLURE_FSYNC", "true");
+    const tmp = mkdtempSync(path.join(os.tmpdir(), "foo-"));
+    const allureResults = path.join(tmp, "allure-results");
+    const writer = createDefaultWriter({ resultsDir: allureResults });
+    const result = createTestResult("result-uuid");
+
+    writer.writeResult(result);
+
+    expect(JSON.parse(readFileSync(path.join(allureResults, "result-uuid-result.json"), "utf-8"))).toEqual(result);
+    expect(fsyncSync).toHaveBeenCalledTimes(1);
+    expectNoTmpFiles(allureResults);
   });
 
   it("writes performance results as a JSON array", () => {

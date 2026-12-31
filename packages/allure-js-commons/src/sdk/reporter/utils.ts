@@ -311,5 +311,6 @@ export const createDefaultWriter = (config: { resultsDir?: string; emitter?: Eve
     ? new MessageWriter(config.emitter)
     : new FileSystemWriter({
         resultsDir: config.resultsDir || "./allure-results",
+        fsync: process.env.ALLURE_FSYNC !== "false",
       });
 };
