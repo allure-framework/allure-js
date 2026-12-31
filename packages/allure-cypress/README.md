@@ -87,6 +87,20 @@ npx allure generate ./allure-results
 npx allure open ./allure-report
 ```
 
+### Disabling the plugin
+
+You can disable Allure Cypress without removing Allure API calls from your tests by passing `enabled: false` in the plugin options:
+
+```javascript
+allureCypress(on, config, {
+  enabled: false,
+});
+```
+
+You can also disable it via Cypress `expose` (Cypress 15.10+) or `env` (for example, `expose: { allure: false }`, `env: { allure: false }`, or CLI flags `--expose allure=false` / `--env allure=false`). An explicit `enabled` option in `allureCypress` takes precedence over `expose`/`env`.
+
+When disabled, Allure Cypress does not register Cypress tasks or event listeners, does not write result files, and turns Allure runtime API calls into no-ops while still executing `allure.step()` bodies normally.
+
 ## Allure API
 
 Enhance the report by utilizing the Allure API:

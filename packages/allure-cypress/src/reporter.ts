@@ -41,18 +41,20 @@ import type {
   CypressTestStartMessage,
   SpecContext,
 } from "./types.js";
-import { DEFAULT_RUNTIME_CONFIG, last } from "./utils.js";
+import { DEFAULT_RUNTIME_CONFIG, isAllureDisabledValue, last } from "./utils.js";
 
 export class AllureCypress {
   allureRuntime: ReporterRuntime;
   specContextByAbsolutePath = new Map<string, SpecContext>();
   #fixtureNames = new Map<string, string>();
   #screenshotReferencesByPath = new Map<string, AttachmentReference[]>();
+  enabled: boolean = true;
   videoOnFailOnly: boolean = false;
 
   constructor(config: AllureCypressConfig = {}) {
-    const { resultsDir, videoOnFailOnly = false, ...rest } = config;
+    const { enabled = true, resultsDir, videoOnFailOnly = false, ...rest } = config;
 
+    this.enabled = enabled;
     this.videoOnFailOnly = videoOnFailOnly;
     this.allureRuntime = new ReporterRuntime({
       writer: createDefaultWriter({ resultsDir }),
@@ -61,6 +63,10 @@ export class AllureCypress {
   }
 
   attachToCypress = (on: Cypress.PluginEvents) => {
+    if (!this.enabled) {
+      return;
+    }
+
     on("task", {
       reportAllureCypressSpecMessages: (args: AllureCypressTaskArgs) => {
         this.#applyAllureCypressMessages(args);
@@ -93,6 +99,10 @@ export class AllureCypress {
    * final screenshot path after any changes made by your handler.
    */
   onAfterScreenshot = ({ path }: Cypress.ScreenshotDetails) => {
+    if (!this.enabled) {
+      return;
+    }
+
     // Snapshot plugins can move or delete the file before the browser flushes
     // its attachment message. Preserve each capture, including overwritten paths.
     const reference = this.allureRuntime.emitAttachment(path, { contentType: ContentType.PNG });
@@ -125,6 +135,10 @@ export class AllureCypress {
    * ```
    */
   onAfterSpec = (spec: Cypress.Spec, results: CypressCommandLine.RunResult | undefined) => {
+    if (!this.enabled) {
+      return;
+    }
+
     this.endSpec(spec.absolute, results?.video ?? undefined);
   };
 
@@ -154,16 +168,28 @@ export class AllureCypress {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     results: CypressCommandLine.CypressFailedRunResult | CypressCommandLine.CypressRunResult | undefined,
   ) => {
+    if (!this.enabled) {
+      return;
+    }
+
     this.endRun();
   };
 
   endRun = () => {
+    if (!this.enabled) {
+      return;
+    }
+
     this.#endAllSpecs();
     this.allureRuntime.writeEnvironmentInfo();
     this.allureRuntime.writeCategoriesDefinitions();
   };
 
   endSpec = (specAbsolutePath: string, cypressVideoPath?: string) => {
+    if (!this.enabled) {
+      return;
+    }
+
     const specContext = this.specContextByAbsolutePath.get(specAbsolutePath);
     if (specContext) {
       this.#attachSpecVideo(specContext, cypressVideoPath);
@@ -614,8 +640,25 @@ const getRuntimeConfigDefaults = ({
   },
 });
 
-const initializeRuntimeState = (cypressConfig: Cypress.PluginConfigOptions, allureConfig?: AllureCypressConfig) => {
-  const allureState = createRuntimeState(allureConfig);
+const resolveEnabled = (cypressConfig?: Cypress.PluginConfigOptions, allureConfig?: AllureCypressConfig): boolean => {
+  if (typeof allureConfig?.enabled === "boolean") {
+    return allureConfig.enabled;
+  }
+
+  const cypressAllureValue =
+    cypressConfig?.expose && cypressConfig.expose.allure !== undefined
+      ? cypressConfig.expose.allure
+      : cypressConfig?.env?.allure;
+
+  return !isAllureDisabledValue(cypressAllureValue);
+};
+
+const initializeRuntimeState = (
+  cypressConfig: Cypress.PluginConfigOptions,
+  allureConfig?: AllureCypressConfig,
+  enabled = true,
+) => {
+  const allureState = enabled ? createRuntimeState(allureConfig) : false;
   if (cypressConfig.expose) {
     // Cypress 15.10+ uses `expose` instead of `env` to share data between the Node and browser contexts.
     cypressConfig.expose.allure = allureState;
@@ -653,18 +696,22 @@ export const allureCypress = (
   cypressConfig?: Cypress.PluginConfigOptions,
   allureConfig?: AllureCypressConfig,
 ) => {
+  const hasCypressConfig = Boolean(cypressConfig && ("env" in cypressConfig || "expose" in cypressConfig));
+
   // Backward compatibility; mainly for JS users who have no type hints
-  if (!allureConfig && cypressConfig && !("env" in cypressConfig)) {
+  if (!allureConfig && cypressConfig && !hasCypressConfig) {
     allureConfig = cypressConfig as AllureCypressConfig;
   }
 
-  const hasCypressConfig = cypressConfig && "env" in cypressConfig;
+  const enabled = resolveEnabled(hasCypressConfig ? cypressConfig : undefined, allureConfig);
 
-  const allureCypressReporter = new AllureCypress(allureConfig);
-  allureCypressReporter.attachToCypress(on);
+  const allureCypressReporter = new AllureCypress({ ...allureConfig, enabled });
+  if (enabled) {
+    allureCypressReporter.attachToCypress(on);
+  }
 
   if (hasCypressConfig) {
-    initializeRuntimeState(cypressConfig, allureConfig);
+    initializeRuntimeState(cypressConfig!, allureConfig, enabled);
   }
 
   return allureCypressReporter;
